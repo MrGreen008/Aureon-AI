@@ -1,0 +1,7 @@
+@import 'tailwindcss';
+
+body {
+  background: radial-gradient(ellipse at 15% 15%, #1e293b, #0b1220 65%);
+  color-scheme: dark;
+  font-family: Inter, system-ui, sans-serif;
+}
