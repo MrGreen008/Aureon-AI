@@ -1,0 +1,117 @@
+components:
+  schemas:
+    Id:
+      type: "string"
+      format: "uuid"
+    Language:
+      type: "string"
+      enum: ["en", "hi", "mr"]
+    DetectedLanguage:
+      type: "string"
+      enum: ["en", "hi", "mr", "mixed", "und"]
+    InputMediaType:
+      type: "string"
+      enum: ["application/pdf", "image/png", "image/jpeg"]
+    EvidenceReference:
+      type: "object"
+      required: ["documentId", "page"]
+      properties:
+        documentId:
+          "$ref": "#/components/schemas/Id"
+        page:
+          type: "integer"
+          minimum: 1
+          description: "One-based PDF page or page 1 for an image."
+        excerpt:
+          type: "string"
+          description: "Redacted evidence excerpt, when safe and available."
+    Problem:
+      type: "object"
+      required: ["type", "title", "status", "code"]
+      properties:
+        type:
+          type: "string"
+          format: "uri-reference"
+        title:
+          type: "string"
+        status:
+          type: "integer"
+          minimum: 400
+          maximum: 599
+        code:
+          type: "string"
+          description: "Stable machine-readable code."
+        detail:
+          type: "string"
+          description: "User-safe context without a raw upstream message."
+        traceId:
+          type: "string"
+          description: "Opaque identifier for correlation."
+      description: "RFC 9457 problem details with Aureon extensions."
+  responses:
+    BadRequest:
+      description: "The request is malformed or fails basic validation."
+      content:
+        "application/problem+json":
+          schema:
+            "$ref": "#/components/schemas/Problem"
+    Unauthorized:
+      description: "A valid bearer credential is required."
+      content:
+        "application/problem+json":
+          schema:
+            "$ref": "#/components/schemas/Problem"
+    NotFound:
+      description: "The resource does not exist or is outside this subject's scope."
+      content:
+        "application/problem+json":
+          schema:
+            "$ref": "#/components/schemas/Problem"
+    Conflict:
+      description: "The request conflicts with current state or reuses an idempotency key with different input."
+      content:
+        "application/problem+json":
+          schema:
+            "$ref": "#/components/schemas/Problem"
+    TooLarge:
+      description: "The submitted file exceeds the byte limit."
+      content:
+        "application/problem+json":
+          schema:
+            "$ref": "#/components/schemas/Problem"
+    UnsupportedMedia:
+      description: "The submitted file type is unsupported."
+      content:
+        "application/problem+json":
+          schema:
+            "$ref": "#/components/schemas/Problem"
+    Unprocessable:
+      description: "The input was understood but cannot be processed under the contract."
+      content:
+        "application/problem+json":
+          schema:
+            "$ref": "#/components/schemas/Problem"
+    RateLimited:
+      description: "The caller must wait before retrying."
+      headers:
+        Retry-After:
+          description: "Delay in seconds when available."
+          schema:
+            type: "integer"
+            minimum: 1
+      content:
+        "application/problem+json":
+          schema:
+            "$ref": "#/components/schemas/Problem"
+    Unavailable:
+      description: "A dependency is unavailable or the operation cannot be accepted."
+      headers:
+        Retry-After:
+          description: "Delay in seconds when available."
+          schema:
+            type: "integer"
+            minimum: 1
+      content:
+        "application/problem+json":
+          schema:
+            "$ref": "#/components/schemas/Problem"

@@ -1,0 +1,117 @@
+openapi: "3.1.2"
+info:
+  title: "ScamShield API"
+  version: "0.1.0"
+  description: "Draft private API for evidence-based fraud indicators."
+servers:
+  - url: "http://scamshield:8084"
+security:
+  - serviceBearer: []
+tags:
+  - name: "ScamShield"
+    description: "ScamShield API operations"
+paths:
+  "/internal/v1/scams/analyze":
+    post:
+      operationId: "analyzeScam"
+      tags: ["ScamShield"]
+      summary: "Evaluate structural and text fraud indicators"
+      description: "Treat supplied URLs as inert strings. Use the submitted evidence to explain risk and uncertainty without visiting any URL or contacting anyone."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/ScamInput"
+      responses:
+        "200":
+          description: "The service completed processing."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ScamAnalysis"
+        "400":
+          "$ref": "./common.yaml#/components/responses/BadRequest"
+        "401":
+          "$ref": "./common.yaml#/components/responses/Unauthorized"
+        "422":
+          "$ref": "./common.yaml#/components/responses/Unprocessable"
+        "429":
+          "$ref": "./common.yaml#/components/responses/RateLimited"
+        "503":
+          "$ref": "./common.yaml#/components/responses/Unavailable"
+components:
+  securitySchemes:
+    serviceBearer:
+      type: "http"
+      scheme: "bearer"
+      bearerFormat: "JWT"
+      description: "Core workload credential with this service as its audience. Validated by the recipient."
+  schemas:
+    ScamInput:
+      type: "object"
+      properties:
+        text:
+          type: "string"
+          minLength: 1
+          maxLength: 20000
+        urls:
+          type: "array"
+          items:
+            type: "string"
+            minLength: 1
+            maxLength: 2048
+          minItems: 1
+          maxItems: 10
+        evidence:
+          type: "array"
+          items:
+            type: "object"
+            required: ["observation", "reference"]
+            properties:
+              observation:
+                type: "string"
+                minLength: 1
+                maxLength: 1000
+              reference:
+                "$ref": "./common.yaml#/components/schemas/EvidenceReference"
+          minItems: 1
+          maxItems: 20
+      additionalProperties: false
+      anyOf:
+        - required: ["text"]
+        - required: ["urls"]
+        - required: ["evidence"]
+    ScamAnalysis:
+      type: "object"
+      required: ["risk", "explanation", "indicators", "verificationSteps", "limitations"]
+      properties:
+        risk:
+          type: "string"
+          enum: ["low", "elevated", "high", "indeterminate"]
+        explanation:
+          type: "string"
+        indicators:
+          type: "array"
+          items:
+            type: "object"
+            required: ["code", "reason"]
+            properties:
+              code:
+                type: "string"
+              reason:
+                type: "string"
+              reference:
+                "$ref": "./common.yaml#/components/schemas/EvidenceReference"
+        verificationSteps:
+          type: "array"
+          items:
+            type: "string"
+        reportingTopic:
+          type: "string"
+          enum: ["suspected_fraud"]
+          description: "When present, Core can request verified reporting guidance from LifeBridge."
+        limitations:
+          type: "array"
+          items:
+            type: "string"

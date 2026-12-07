@@ -4,6 +4,13 @@ server:
 spring:
   application:
     name: gateway
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${AUREON_JWT_ISSUER:http://localhost:8081}
+          jwk-set-uri: ${AUREON_CORE_URI:http://localhost:8081}/internal/v1/identity/jwks
+          audiences: aureon-api
   cloud:
     gateway:
       server:
@@ -19,6 +26,20 @@ spring:
                 - Method=GET
               filters:
                 - SetPath=/actuator/health/readiness
+            - id: core-identity-entry
+              uri: ${AUREON_CORE_URI:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/auth/signup,/api/v1/auth/login
+                - Method=POST
+              filters:
+                - name: RequestSize
+                  args:
+                    maxSize: 16384
+            - id: core-current-account
+              uri: ${AUREON_CORE_URI:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/auth/me
+                - Method=GET
 
 management:
   server:

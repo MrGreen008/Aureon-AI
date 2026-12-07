@@ -1,6 +1,6 @@
 # AUREON AI system architecture
 
-Day 1 logical design v1.0. Service topology and stack choices follow the [requirements](PRD.md). API schemas, storage details, and implementation choices marked as proposals are tracked in [open decisions](OPEN-QUESTIONS.md).
+Service topology and stack choices follow the [requirements](PRD.md). The Day 2 drafts document workflow and service contracts. Pending implementation choices are tracked in [open decisions](OPEN-QUESTIONS.md).
 
 ## Service topology
 
@@ -24,23 +24,11 @@ In production, expose the frontend and gateway through HTTPS and keep domain ser
 - Core owns identity, cases, workflow history, and references to supporting evidence. It enforces ownership on public operations. The proposed design gives Core control of the upload lifecycle and supplies PaperPilot only the authorized file or a scoped reference for processing. Storage backend, retention, deletion, and backup behavior need decisions.
 - LifeBridge owns the official source registry and any persistent retrieval data it needs. Treat PaperPilot, ScamShield, and AccessAI as stateless initially where their contracts permit it. Each persistent service runs Flyway against its own database. Services exchange results through contracts and access their own data through service-owned credentials.
 - Core classifies intent and validates proposed steps against an approved capability set. It calls services in dependency order and runs independent steps concurrently where useful. For the Marathi job-offer flow it detects language, extracts offer fields, evaluates fraud indicators, gets official guidance, and emits a simplified Marathi result with the relevant evidence and limitations.
-- Proposed request behavior is asynchronous. Core persists request status and results, and the client polls the status endpoint. Define restart recovery, idempotency, retry eligibility, and cancellation before implementing execution. Use timeouts, limited retries, and partial results where dependencies permit. AccessAI should preserve facts, amounts, risk levels, and source references when localizing output.
+- The draft uses asynchronous workflows. Core persists request status and results, and the client polls the status endpoint. The [workflow and ownership decision](decisions/0002-api-boundaries.md) covers idempotency, restart recovery, and partial results. AccessAI preserves facts, amounts, risk levels, and source references when localizing output.
 
 ## Draft API surface
 
-| Owner | Method and path | Purpose |
-| --- | --- | --- |
-| Core | `POST /api/v1/requests` | Start an analysis workflow |
-| Core | `GET /api/v1/requests/{id}` | Read workflow status and result |
-| Core | `GET /api/v1/cases` | List the user's cases |
-| Core | `DELETE /api/v1/cases/{id}` | Delete an owned case and its associated data |
-| PaperPilot | `POST /internal/v1/documents/analyze` | Analyze an uploaded document |
-| ScamShield | `POST /internal/v1/scams/analyze` | Evaluate fraud indicators |
-| LifeBridge | `POST /internal/v1/resolution/plan` | Produce resolution guidance |
-| AccessAI | `POST /internal/v1/language/translate` | Translate content |
-| AccessAI | `POST /internal/v1/language/simplify` | Simplify explanations |
-
-Publish approved OpenAPI contracts under `contracts/` before implementing corresponding business endpoints. The draft needs additional operations and shared conventions for identity, uploads, ownership, case edits, history, and error responses.
+The [OpenAPI contracts](../contracts/README.md) cover implemented local identity and readiness routes and draft public workflows, evidence, and cases. They also define private interfaces for PaperPilot, ScamShield, LifeBridge, and AccessAI. See the [identity and database decision](decisions/0003-core-identity-and-database.md) for local access-token and persistence behavior.
 
 ## Technology baseline
 

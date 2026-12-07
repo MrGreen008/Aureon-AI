@@ -2,11 +2,11 @@
 
 ## Foundation development
 
-Start the repository with `docker compose up --build --wait`. Docker publishes only the frontend on `127.0.0.1:3000` and the gateway on `127.0.0.1:8080`. Use `docker compose ps` for readiness, `docker compose logs --tail 100 gateway orchestrator` for routing diagnostics, and `docker compose down` to stop it. Compose uses a dummy PostgreSQL password by default. Copy `.env.example` to `.env` for a local override before first initialization.
+Start the repository with `docker compose up --build --wait`. Docker publishes only the frontend on `127.0.0.1:3000` and the gateway on `127.0.0.1:8080`. Use `docker compose ps --all` for readiness. `postgres-init` exits successfully after preparing Core's database and login. Use `docker compose logs --tail 100 postgres-init gateway orchestrator` for startup diagnostics and `docker compose down` to stop the stack. Compose uses dummy local PostgreSQL passwords. Copy `.env.example` to `.env` for local overrides and set the PostgreSQL admin password before first initialization.
 
 For host builds, use Java 17 and the Maven Wrapper (`.\mvnw.cmd verify` on Windows or `sh ./mvnw verify` on Linux). If using the audited JDK 21, set `JAVA_HOME` to its install directory for the shell and let Maven target Java 17. Use the Node version in `.nvmrc` and run `npm ci`, `npm run lint`, and `npm run build` from `frontend/`. On Windows, `npm.cmd` works when the PowerShell script execution policy blocks `npm.ps1`.
 
-To work on the UI while the Compose gateway is running, stop the Compose frontend with `docker compose stop frontend`, then run `npm run dev` in `frontend/`. Vite serves the UI on port 3000 and forwards the health route to port 8080.
+To work on the UI while the Compose gateway is running, stop the Compose frontend with `docker compose stop frontend`, then run `npm run dev` in `frontend/`. Vite serves the UI on port 3000 and forwards the health and identity routes to port 8080. Run `node tests/identity-smoke.mjs` with the stack up to exercise local signup and login against PostgreSQL. The test creates a synthetic account. The [identity decision](decisions/0003-core-identity-and-database.md) describes access-token expiry and the effect of a Core restart.
 
 ## Day 1 baseline audit
 

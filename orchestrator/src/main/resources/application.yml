@@ -4,6 +4,18 @@ server:
 spring:
   application:
     name: orchestrator
+  datasource:
+    url: ${AUREON_CORE_DB_URL:jdbc:postgresql://localhost:5432/aureon_core}
+    username: aureon_core
+    password: ${AUREON_CORE_DB_PASSWORD:aureon-core-local-only}
+  mvc:
+    problemdetails:
+      enabled: true
+
+aureon:
+  identity:
+    issuer: ${AUREON_JWT_ISSUER:http://localhost:8081}
+    audience: aureon-api
 
 management:
   endpoints:
@@ -13,3 +25,6 @@ management:
   endpoint:
     health:
       show-details: never
+      group:
+        readiness:
+          include: readinessState,db

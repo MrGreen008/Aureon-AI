@@ -31,11 +31,17 @@ jobs:
           npm ci
           npm run lint
           npm run build
+      - name: Validate API contracts
+        run: >-
+          npx --yes @redocly/cli@2.87.0 lint --extends minimal
+          contracts/core-api.yaml contracts/paperpilot-api.yaml
+          contracts/scamshield-api.yaml contracts/lifebridge-api.yaml contracts/accessai-api.yaml
       - name: Start the local stack and verify its routes
         run: |
           docker compose config --quiet
           docker compose up --build --wait --wait-timeout 120
           node tests/foundation-smoke.mjs
+          node tests/identity-smoke.mjs
       - name: Collect container diagnostics
         if: failure()
         run: |

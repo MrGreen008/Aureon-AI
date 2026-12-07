@@ -30,6 +30,7 @@ services:
     environment:
       <<: *java-environment
       AUREON_CORE_URI: http://orchestrator:8081
+      AUREON_JWT_ISSUER: ${AUREON_JWT_ISSUER:-http://localhost:8081}
     ports:
       - '127.0.0.1:8080:8080'
     depends_on:
@@ -44,6 +45,14 @@ services:
     build:
       context: .
       dockerfile: orchestrator/Dockerfile
+    environment:
+      <<: *java-environment
+      AUREON_CORE_DB_URL: jdbc:postgresql://postgres:5432/aureon_core
+      AUREON_CORE_DB_PASSWORD: ${AUREON_CORE_DB_PASSWORD:-aureon-core-local-only}
+      AUREON_JWT_ISSUER: ${AUREON_JWT_ISSUER:-http://localhost:8081}
+    depends_on:
+      postgres-init:
+        condition: service_completed_successfully
     healthcheck:
       <<: *http-healthcheck
       test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8081/actuator/health']
@@ -93,7 +102,20 @@ services:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
       <<: *http-healthcheck
-      test: [CMD, pg_isready, -U, postgres, -d, aureon]
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres, -d, aureon]
+
+  postgres-init:
+    image: postgres:17.11-alpine
+    entrypoint: [psql]
+    command: [--host=postgres, --username=postgres, --dbname=postgres, --no-password, --file=/bootstrap.sql]
+    environment:
+      PGPASSWORD: ${AUREON_DB_PASSWORD:-aureon-local-only}
+      AUREON_CORE_DB_PASSWORD: ${AUREON_CORE_DB_PASSWORD:-aureon-core-local-only}
+    volumes:
+      - ./infrastructure/postgres/bootstrap.sql:/bootstrap.sql:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
 
 volumes:
   postgres-data:
