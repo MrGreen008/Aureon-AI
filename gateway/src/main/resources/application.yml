@@ -1,0 +1,33 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 1000
+            response-timeout: 3s
+          routes:
+            - id: core-health
+              uri: ${AUREON_CORE_URI:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/health
+                - Method=GET
+              filters:
+                - SetPath=/actuator/health/readiness
+
+management:
+  server:
+    port: 9080
+    address: 127.0.0.1
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never

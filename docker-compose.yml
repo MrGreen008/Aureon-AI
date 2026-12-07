@@ -1,0 +1,99 @@
+name: aureon-ai
+
+x-java-service: &java-service
+  environment: &java-environment
+    JAVA_TOOL_OPTIONS: -Xmx192m -XX:ActiveProcessorCount=2
+
+x-http-healthcheck: &http-healthcheck
+  interval: 5s
+  timeout: 3s
+  retries: 20
+  start_period: 10s
+
+services:
+  frontend:
+    build: ./frontend
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      <<: *http-healthcheck
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:3000/']
+
+  gateway:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    environment:
+      <<: *java-environment
+      AUREON_CORE_URI: http://orchestrator:8081
+    ports:
+      - '127.0.0.1:8080:8080'
+    depends_on:
+      orchestrator:
+        condition: service_healthy
+    healthcheck:
+      <<: *http-healthcheck
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:9080/actuator/health']
+
+  orchestrator:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: orchestrator/Dockerfile
+    healthcheck:
+      <<: *http-healthcheck
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8081/actuator/health']
+
+  lifebridge:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: services/lifebridge/Dockerfile
+    healthcheck:
+      <<: *http-healthcheck
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8082/actuator/health']
+
+  paperpilot:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: services/paperpilot/Dockerfile
+    healthcheck:
+      <<: *http-healthcheck
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8083/actuator/health']
+
+  scamshield:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: services/scamshield/Dockerfile
+    healthcheck:
+      <<: *http-healthcheck
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8084/actuator/health']
+
+  accessai:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: services/accessai/Dockerfile
+    healthcheck:
+      <<: *http-healthcheck
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8085/actuator/health']
+
+  postgres:
+    image: postgres:17.11-alpine
+    environment:
+      POSTGRES_DB: aureon
+      POSTGRES_PASSWORD: ${AUREON_DB_PASSWORD:-aureon-local-only}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      <<: *http-healthcheck
+      test: [CMD, pg_isready, -U, postgres, -d, aureon]
+
+volumes:
+  postgres-data:
