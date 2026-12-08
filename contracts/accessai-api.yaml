@@ -1,0 +1,162 @@
+openapi: "3.1.2"
+info:
+  title: "AccessAI API"
+  version: "0.1.0"
+  description: "Private API for English, Hindi, and Marathi text workflows."
+servers:
+  - url: "http://accessai:8085"
+security:
+  - serviceBearer: []
+tags:
+  - name: "AccessAI"
+    description: "AccessAI API operations"
+paths:
+  "/internal/v1/language/detect":
+    post:
+      operationId: "detectLanguage"
+      tags: ["AccessAI"]
+      summary: "Identify the input language"
+      description: "Use mixed for text with multiple supported languages and und when language is undetermined or unsupported."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/DetectionInput"
+      responses:
+        "200":
+          description: "The service completed processing."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Detection"
+        "400":
+          "$ref": "./common.yaml#/components/responses/BadRequest"
+        "401":
+          "$ref": "./common.yaml#/components/responses/Unauthorized"
+        "422":
+          "$ref": "./common.yaml#/components/responses/Unprocessable"
+        "429":
+          "$ref": "./common.yaml#/components/responses/RateLimited"
+        "503":
+          "$ref": "./common.yaml#/components/responses/Unavailable"
+  "/internal/v1/language/translate":
+    post:
+      operationId: "translateText"
+      tags: ["AccessAI"]
+      summary: "Translate text into a supported language"
+      description: "Preserve protected values, meaning, evidence references, amounts, dates, and uncertainty."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/TransformInput"
+      responses:
+        "200":
+          description: "The service completed processing."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Transform"
+        "400":
+          "$ref": "./common.yaml#/components/responses/BadRequest"
+        "401":
+          "$ref": "./common.yaml#/components/responses/Unauthorized"
+        "422":
+          "$ref": "./common.yaml#/components/responses/Unprocessable"
+        "429":
+          "$ref": "./common.yaml#/components/responses/RateLimited"
+        "503":
+          "$ref": "./common.yaml#/components/responses/Unavailable"
+  "/internal/v1/language/simplify":
+    post:
+      operationId: "simplifyText"
+      tags: ["AccessAI"]
+      summary: "Simplify text in a supported language"
+      description: "Use plain language while preserving protected values, meaning, and uncertainty."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/TransformInput"
+      responses:
+        "200":
+          description: "The service completed processing."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Transform"
+        "400":
+          "$ref": "./common.yaml#/components/responses/BadRequest"
+        "401":
+          "$ref": "./common.yaml#/components/responses/Unauthorized"
+        "422":
+          "$ref": "./common.yaml#/components/responses/Unprocessable"
+        "429":
+          "$ref": "./common.yaml#/components/responses/RateLimited"
+        "503":
+          "$ref": "./common.yaml#/components/responses/Unavailable"
+components:
+  securitySchemes:
+    serviceBearer:
+      type: "http"
+      scheme: "bearer"
+      bearerFormat: "JWT"
+      description: "Core workload credential with this service as its audience. Validated by the recipient."
+  schemas:
+    DetectionInput:
+      type: "object"
+      required: ["text"]
+      properties:
+        text:
+          type: "string"
+          minLength: 1
+          maxLength: 20000
+      additionalProperties: false
+    Detection:
+      type: "object"
+      required: ["detectedLanguage", "confidence"]
+      properties:
+        detectedLanguage:
+          "$ref": "./common.yaml#/components/schemas/DetectedLanguage"
+        confidence:
+          type: "string"
+          enum: ["low", "medium", "high"]
+    TransformInput:
+      type: "object"
+      required: ["text", "targetLanguage"]
+      properties:
+        text:
+          type: "string"
+          minLength: 1
+          maxLength: 20000
+        sourceLanguage:
+          "$ref": "./common.yaml#/components/schemas/DetectedLanguage"
+        targetLanguage:
+          "$ref": "./common.yaml#/components/schemas/Language"
+        protectedValues:
+          type: "array"
+          items:
+            type: "string"
+            minLength: 1
+            maxLength: 2048
+          maxItems: 20
+          uniqueItems: true
+      additionalProperties: false
+    Transform:
+      type: "object"
+      required: ["text", "language", "limitations"]
+      properties:
+        mode:
+          type: string
+          enum: [reviewed, model, unchanged]
+        text:
+          type: "string"
+        language:
+          "$ref": "./common.yaml#/components/schemas/Language"
+        limitations:
+          type: "array"
+          items:
+            type: "string"

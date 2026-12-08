@@ -1,0 +1,112 @@
+openapi: "3.1.2"
+info:
+  title: "PaperPilot API"
+  version: "0.1.0"
+  description: "Private API for document analysis and evidence extraction."
+servers:
+  - url: "http://paperpilot:8083"
+security:
+  - serviceBearer: []
+tags:
+  - name: "PaperPilot"
+    description: "PaperPilot API operations"
+paths:
+  "/internal/v1/documents/analyze":
+    post:
+      operationId: "analyzeDocument"
+      tags: ["PaperPilot"]
+      summary: "Extract redacted document findings"
+      description: "Process one PDF, image, or pasted text input. Return redacted fields and evidence. Reject encrypted PDFs, documents over 20 pages, and files that cannot be safely parsed."
+      requestBody:
+        required: true
+        content:
+          "multipart/form-data":
+            schema:
+              type: "object"
+              required: ["documentId"]
+              oneOf:
+                - required: [file]
+                - required: [text]
+              properties:
+                documentId:
+                  "$ref": "./common.yaml#/components/schemas/Id"
+                file:
+                  format: "binary"
+                  description: "File bytes supplied by Core. Maximum 10 MiB. PaperPilot checks the signature and claimed type."
+                mediaType:
+                  type: string
+                  description: Claimed type. An absent or generic type is resolved from the file signature.
+                text:
+                  type: string
+                  maxLength: 20000
+            encoding:
+              file:
+                contentType: "application/pdf, image/png, image/jpeg"
+      responses:
+        "200":
+          description: "The service completed processing."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/DocumentAnalysis"
+        "400":
+          "$ref": "./common.yaml#/components/responses/BadRequest"
+        "401":
+          description: A valid PaperPilot workload token is required.
+        "403":
+          description: The workload token lacks document analysis permission.
+        "413":
+          "$ref": "./common.yaml#/components/responses/TooLarge"
+        "415":
+          "$ref": "./common.yaml#/components/responses/UnsupportedMedia"
+        "422":
+          "$ref": "./common.yaml#/components/responses/Unprocessable"
+        "429":
+          "$ref": "./common.yaml#/components/responses/RateLimited"
+        "503":
+          "$ref": "./common.yaml#/components/responses/Unavailable"
+components:
+  securitySchemes:
+    serviceBearer:
+      type: "http"
+      scheme: "bearer"
+      bearerFormat: "JWT"
+      description: "Core workload token with the paperpilot audience and document:analyze scope."
+  schemas:
+    Finding:
+      type: "object"
+      required: ["kind", "value", "confidence", "evidence"]
+      properties:
+        kind:
+          type: "string"
+          enum: ["employer", "salary", "payment_clause", "transaction_amount", "transaction_date", "refund_reason", "deposit", "rent", "notice_period", "lock_in_period", "termination_clause", "obligation", "other"]
+        value:
+          type: "string"
+        confidence:
+          type: "string"
+          enum: ["low", "medium", "high"]
+        evidence:
+          "$ref": "./common.yaml#/components/schemas/EvidenceReference"
+    DocumentAnalysis:
+      type: "object"
+      required: ["documentId", "status", "findings", "checklist", "limitations"]
+      properties:
+        documentId:
+          "$ref": "./common.yaml#/components/schemas/Id"
+        status:
+          type: "string"
+          enum: ["complete", "partial", "insufficient_text"]
+        summary:
+          type: "string"
+        findings:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/Finding"
+        checklist:
+          type: "array"
+          items:
+            type: "string"
+        limitations:
+          type: "array"
+          items:
+            type: "string"

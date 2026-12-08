@@ -1,0 +1,139 @@
+openapi: "3.1.2"
+info:
+  title: "LifeBridge API"
+  version: "0.1.0"
+  description: "Private API for verified resolution and reporting guidance."
+servers:
+  - url: "http://lifebridge:8082"
+security:
+  - serviceBearer: []
+tags:
+  - name: "LifeBridge"
+    description: "LifeBridge API operations"
+paths:
+  "/internal/v1/resolution/plan":
+    post:
+      operationId: "planResolution"
+      tags: ["LifeBridge"]
+      summary: "Generate a source-grounded action plan"
+      description: "Use the official source registry. If there is insufficient verified guidance, ask for missing information or return a limited result."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/ResolutionInput"
+      responses:
+        "200":
+          description: "The service completed processing."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ResolutionPlan"
+        "400":
+          "$ref": "./common.yaml#/components/responses/BadRequest"
+        "401":
+          "$ref": "./common.yaml#/components/responses/Unauthorized"
+        "422":
+          "$ref": "./common.yaml#/components/responses/Unprocessable"
+        "429":
+          "$ref": "./common.yaml#/components/responses/RateLimited"
+        "503":
+          "$ref": "./common.yaml#/components/responses/Unavailable"
+components:
+  securitySchemes:
+    serviceBearer:
+      type: "http"
+      scheme: "bearer"
+      bearerFormat: "JWT"
+      description: "Core workload credential with this service as its audience. Validated by the recipient."
+  schemas:
+    ResolutionInput:
+      type: "object"
+      required: ["topic", "jurisdiction", "summary"]
+      properties:
+        topic:
+          type: "string"
+          enum: ["consumer_complaint", "consumer_refund", "suspected_fraud"]
+        jurisdiction:
+          type: "string"
+          enum: ["IN"]
+        summary:
+          type: "string"
+          minLength: 1
+          maxLength: 8000
+        evidence:
+          type: "array"
+          items:
+            "$ref": "./common.yaml#/components/schemas/EvidenceReference"
+          maxItems: 20
+      additionalProperties: false
+    Source:
+      type: "object"
+      required: ["id", "title", "url", "publisher", "jurisdiction", "reviewedOn"]
+      properties:
+        id:
+          type: "string"
+        title:
+          type: "string"
+        url:
+          type: "string"
+          format: "uri"
+          pattern: "^https://"
+        publisher:
+          type: "string"
+        jurisdiction:
+          type: "string"
+          enum: ["IN"]
+        reviewedOn:
+          type: "string"
+          format: "date"
+    ResolutionPlan:
+      type: "object"
+      required: ["status", "steps", "sources", "limitations"]
+      properties:
+        status:
+          type: "string"
+          enum: ["ready", "needs_information", "no_verified_guidance"]
+        steps:
+          type: "array"
+          items:
+            type: "object"
+            required: ["id", "title", "instructions", "sourceIds"]
+            properties:
+              id:
+                "$ref": "./common.yaml#/components/schemas/Id"
+              title:
+                type: "string"
+              instructions:
+                type: "string"
+              sourceIds:
+                type: "array"
+                items:
+                  type: "string"
+                minItems: 1
+                uniqueItems: true
+        sources:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/Source"
+        limitations:
+          type: "array"
+          items:
+            type: "string"
+        draft:
+          type: "object"
+          required: ["subject", "body", "sourceIds"]
+          properties:
+            subject:
+              type: "string"
+            body:
+              type: "string"
+            sourceIds:
+              type: "array"
+              items:
+                type: "string"
+              minItems: 1
+              uniqueItems: true
+          description: "Draft for the user to review. Creating a draft sends no communication."
+      description: "Every source ID used by a step or draft resolves to a source in this result. Without verified guidance, return empty steps and omit the draft."

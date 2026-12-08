@@ -4,7 +4,7 @@
 
 - Read [the PRD](docs/PRD.md), [the architecture](docs/ARCHITECTURE.md), [the open decisions](docs/OPEN-QUESTIONS.md), and [the active plan](PLANS.md) for relevant scope and acceptance criteria. Check the repository state and read any instructions scoped to the files you will change.
 - Follow Requirements → Design → Implementation → Testing → Debugging → Review → Deployment. State the bounded deliverable and how it will be verified. Use the approved milestone scope for implementation and confirm material scope or architecture changes with the project owner.
-- The project owner authorized execution of the Day 1 foundation. Keep product features in later, separately approved milestones. Use the latest project owner instructions to advance the active milestone.
+- The remaining work is divided into [three sets](PLANS.md#remaining-work-in-three-sets). Set 2 covers all three flagship workflows and saved cases with responsive layouts. Use the latest project owner instructions to advance the active milestone.
 
 ## Code and architecture
 

@@ -1,0 +1,836 @@
+openapi: "3.1.2"
+info:
+  title: "AUREON Core API"
+  version: "0.1.0"
+  description: "Local readiness, identity, evidence, asynchronous workflows, and saved cases."
+servers:
+  - url: "http://127.0.0.1:8080"
+    description: "Local development gateway"
+security:
+  - userBearer: []
+tags:
+  - name: "Core"
+    description: "AUREON Core API operations"
+paths:
+  "/api/v1/health":
+    get:
+      operationId: "getHealth"
+      tags: ["Core"]
+      summary: "Read Core readiness"
+      security: []
+      responses:
+        "200":
+          description: "Core is ready."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Health"
+        "500":
+          description: "The gateway could not obtain the readiness response."
+        "503":
+          description: "Core responded with an unavailable readiness state."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Health"
+  /api/v1/auth/signup:
+    post:
+      operationId: signup
+      tags: [Core]
+      summary: Create a local account
+      security: []
+      requestBody:
+        "$ref": "#/components/requestBodies/Credentials"
+      responses:
+        "201":
+          "$ref": "#/components/responses/AccountCreated"
+        "400":
+          "$ref": "./common.yaml#/components/responses/BadRequest"
+        "409":
+          description: The email cannot be registered.
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "./common.yaml#/components/schemas/Problem"
+        "413":
+          description: The request exceeds the gateway body limit.
+        "415":
+          description: Use application/json.
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      tags: [Core]
+      summary: Authenticate and issue a short-lived access token
+      security: []
+      requestBody:
+        "$ref": "#/components/requestBodies/Credentials"
+      responses:
+        "200":
+          description: Access token for subsequent bearer requests.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/AccessToken"
+        "400":
+          "$ref": "./common.yaml#/components/responses/BadRequest"
+        "401":
+          description: The email or password is incorrect.
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "./common.yaml#/components/schemas/Problem"
+        "413":
+          description: The request exceeds the gateway body limit.
+        "415":
+          description: Use application/json.
+  /api/v1/auth/me:
+    get:
+      operationId: getCurrentAccount
+      tags: [Core]
+      summary: Return the authenticated account profile
+      responses:
+        "200":
+          description: The account associated with the token subject.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Account"
+        "401":
+          description: A valid bearer token and an available account are required.
+  /api/v1/document-previews:
+    post:
+      operationId: previewDocument
+      tags: [Core]
+      summary: Analyze a document without saving a case
+      description: Process one upload or pasted text during the request. The returned identifier groups evidence references within the response.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  format: binary
+                  description: PDF, PNG, or JPEG up to 10 MiB. PDFs must have at most 20 pages.
+                text:
+                  type: string
+                  maxLength: 20000
+              oneOf:
+                - required: [file]
+                - required: [text]
+      responses:
+        "200":
+          description: Transient analysis with redacted findings, evidence, and limitations.
+          content:
+            application/json:
+              schema:
+                "$ref": "./paperpilot-api.yaml#/components/schemas/DocumentAnalysis"
+        "400":
+          "$ref": "./common.yaml#/components/responses/BadRequest"
+        "401":
+          description: A valid user bearer token is required.
+        "413":
+          description: The file or multipart request exceeds the upload limits.
+        "415":
+          "$ref": "./common.yaml#/components/responses/UnsupportedMedia"
+        "422":
+          "$ref": "./common.yaml#/components/responses/Unprocessable"
+        "429":
+          "$ref": "./common.yaml#/components/responses/RateLimited"
+        "503":
+          "$ref": "./common.yaml#/components/responses/Unavailable"
+  "/api/v1/requests":
+    post:
+      operationId: "submitWorkflow"
+      tags: ["Core"]
+      summary: "Accept an analysis request"
+      description: "Select capabilities from the submitted text and owned evidence. Return 404 if an evidence or case reference cannot be accessed."
+      parameters:
+        - name: "Idempotency-Key"
+          in: "header"
+          required: true
+          description: "Reuse for retries with the same normalized body for 24 hours. Scoped to the subject and operation."
+          schema:
+            type: "string"
+            minLength: 1
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/WorkflowInput"
+            examples:
+              jobOffer:
+                summary: "Marathi job offer with synthetic PDF"
+                value:
+                  text: "मला नोकरीच्या ऑफरसाठी आधी पैसे भरायला सांगितले. हे संशयास्पद आहे का?"
+                  preferredLanguage: "mr"
+                  documentIds: ["00000000-0000-4000-8000-000000000001"]
+              refundDispute:
+                summary: "Refund dispute with invoice and rejection screenshot"
+                value:
+                  text: "Help me prepare a response to a refused refund."
+                  documentIds: ["00000000-0000-4000-8000-000000000002", "00000000-0000-4000-8000-000000000003"]
+              rentalAgreement:
+                summary: "Rental agreement with a synthetic PDF"
+                value:
+                  text: "Explain this agreement and list questions to ask."
+                  documentIds: ["00000000-0000-4000-8000-000000000004"]
+      responses:
+        "202":
+          description: "Durably accepted. A retry with an identical request returns the same workflow identifier and polling URL."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/WorkflowAccepted"
+          headers:
+            Location:
+              description: "Relative URL of the accepted workflow."
+              schema:
+                type: "string"
+                format: "uri-reference"
+            Retry-After:
+              description: "Seconds before polling the workflow status."
+              schema:
+                type: "integer"
+                minimum: 1
+        "400":
+          "$ref": "./common.yaml#/components/responses/BadRequest"
+        "401":
+          "$ref": "./common.yaml#/components/responses/Unauthorized"
+        "404":
+          "$ref": "./common.yaml#/components/responses/NotFound"
+        "409":
+          "$ref": "./common.yaml#/components/responses/Conflict"
+        "422":
+          "$ref": "./common.yaml#/components/responses/Unprocessable"
+        "429":
+          "$ref": "./common.yaml#/components/responses/RateLimited"
+        "503":
+          "$ref": "./common.yaml#/components/responses/Unavailable"
+    get:
+      operationId: "listWorkflows"
+      tags: ["Core"]
+      summary: "List the caller's workflow history"
+      parameters:
+        - name: "cursor"
+          in: "query"
+          description: "Opaque cursor from the previous response, bound to this subject and filter."
+          schema:
+            type: "string"
+            minLength: 1
+            maxLength: 1024
+        - name: "limit"
+          in: "query"
+          description: "Maximum number of items to return."
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 50
+            default: 20
+        - name: "caseId"
+          in: "query"
+          description: "Return only workflows linked to this owned case."
+          schema:
+            "$ref": "./common.yaml#/components/schemas/Id"
+      responses:
+        "200":
+          description: "One page of results ordered newest first."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/WorkflowPage"
+        "400":
+          "$ref": "./common.yaml#/components/responses/BadRequest"
+        "401":
+          "$ref": "./common.yaml#/components/responses/Unauthorized"
+        "404":
+          "$ref": "./common.yaml#/components/responses/NotFound"
+  "/api/v1/requests/{requestId}":
+    parameters:
+      - name: "requestId"
+        in: "path"
+        required: true
+        schema:
+          "$ref": "./common.yaml#/components/schemas/Id"
+        description: "Identifier of the owned resource."
+    get:
+      operationId: "getWorkflow"
+      tags: ["Core"]
+      summary: "Poll workflow status and retrieve available results"
+      responses:
+        "200":
+          description: "Workflow state, step history, and available results."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Workflow"
+        "401":
+          "$ref": "./common.yaml#/components/responses/Unauthorized"
+        "404":
+          "$ref": "./common.yaml#/components/responses/NotFound"
+  "/api/v1/documents":
+    get:
+      operationId: listEvidence
+      tags: [Core]
+      summary: List independently uploaded evidence owned by the caller
+      responses:
+        "200":
+          description: The caller's evidence metadata ordered newest first. The local workspace allows up to 30 uploads.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Document"
+        "401":
+          description: A valid user bearer token is required.
+    post:
+      operationId: "uploadDocument"
+      tags: ["Core"]
+      summary: "Upload an evidence file"
+      description: "Upload one PDF, PNG, or JPEG up to 10 MiB. Verify actual format. Reject encrypted PDFs and PDFs above 20 pages with 422."
+      requestBody:
+        required: true
+        content:
+          "multipart/form-data":
+            schema:
+              type: "object"
+              required: ["file"]
+              properties:
+                file:
+                  format: "binary"
+                  description: "PDF, PNG, or JPEG bytes."
+            encoding:
+              file:
+                contentType: "application/pdf, image/png, image/jpeg"
+      responses:
+        "201":
+          description: "Validated and stored. The document can be referenced by ID."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Document"
+          headers:
+            Location:
+              description: "Relative URL of the document metadata."
+              schema:
+                type: "string"
+                format: "uri-reference"
+        "400":
+          "$ref": "./common.yaml#/components/responses/BadRequest"
+        "401":
+          "$ref": "./common.yaml#/components/responses/Unauthorized"
+        "413":
+          "$ref": "./common.yaml#/components/responses/TooLarge"
+        "415":
+          "$ref": "./common.yaml#/components/responses/UnsupportedMedia"
+        "422":
+          "$ref": "./common.yaml#/components/responses/Unprocessable"
+        "429":
+          "$ref": "./common.yaml#/components/responses/RateLimited"
+        "503":
+          "$ref": "./common.yaml#/components/responses/Unavailable"
+  "/api/v1/documents/{documentId}":
+    parameters:
+      - name: "documentId"
+        in: "path"
+        required: true
+        schema:
+          "$ref": "./common.yaml#/components/schemas/Id"
+        description: "Identifier of the owned resource."
+    get:
+      operationId: "getDocument"
+      tags: ["Core"]
+      summary: "Read owned evidence metadata"
+      responses:
+        "200":
+          description: "Document metadata."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Document"
+        "401":
+          "$ref": "./common.yaml#/components/responses/Unauthorized"
+        "404":
+          "$ref": "./common.yaml#/components/responses/NotFound"
+    delete:
+      operationId: "deleteDocument"
+      tags: ["Core"]
+      summary: "Remove access to a document and queue its cleanup"
+      description: "Requests started after acceptance cannot use the document, and late workflow results from this document must not become visible."
+      responses:
+        "202":
+          description: "Document is no longer accessible. Cleanup includes dependent results and case links."
+        "401":
+          "$ref": "./common.yaml#/components/responses/Unauthorized"
+        "404":
+          "$ref": "./common.yaml#/components/responses/NotFound"
+        "503":
+          "$ref": "./common.yaml#/components/responses/Unavailable"
+  "/api/v1/cases":
+    get:
+      operationId: "listCases"
+      tags: ["Core"]
+      summary: "List the caller's cases"
+      parameters:
+        - name: "cursor"
+          in: "query"
+          description: "Opaque cursor from the previous response, bound to this subject and filter."
+          schema:
+            type: "string"
+            minLength: 1
+            maxLength: 1024
+        - name: "limit"
+          in: "query"
+          description: "Maximum number of items to return."
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        "200":
+          description: "One page of results ordered newest first."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/CasePage"
+        "400":
+          "$ref": "./common.yaml#/components/responses/BadRequest"
+        "401":
+          "$ref": "./common.yaml#/components/responses/Unauthorized"
+        "404":
+          "$ref": "./common.yaml#/components/responses/NotFound"
+    post:
+      operationId: "createCase"
+      tags: ["Core"]
+      summary: "Create a case from evidence or a completed analysis"
+      description: "When sourceRequestId is supplied, copy its planned actions as incomplete. If documentIds is omitted, link the source workflow's remaining owned evidence."
+      parameters:
+        - name: "Idempotency-Key"
+          in: "header"
+          required: true
+          description: "Reuse for retries with the same normalized body for 24 hours. Scoped to the subject and operation."
+          schema:
+            type: "string"
+            minLength: 1
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/CaseInput"
+      responses:
+        "201":
+          description: "Created. A retry with the same key returns the existing case."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Case"
+          headers:
+            Location:
+              description: "Relative URL of the case."
+              schema:
+                type: "string"
+                format: "uri-reference"
+        "400":
+          "$ref": "./common.yaml#/components/responses/BadRequest"
+        "401":
+          "$ref": "./common.yaml#/components/responses/Unauthorized"
+        "404":
+          "$ref": "./common.yaml#/components/responses/NotFound"
+        "409":
+          "$ref": "./common.yaml#/components/responses/Conflict"
+        "422":
+          "$ref": "./common.yaml#/components/responses/Unprocessable"
+        "429":
+          "$ref": "./common.yaml#/components/responses/RateLimited"
+        "503":
+          "$ref": "./common.yaml#/components/responses/Unavailable"
+  "/api/v1/cases/{caseId}":
+    parameters:
+      - name: "caseId"
+        in: "path"
+        required: true
+        schema:
+          "$ref": "./common.yaml#/components/schemas/Id"
+        description: "Identifier of the owned resource."
+    get:
+      operationId: "getCase"
+      tags: ["Core"]
+      summary: "Read an owned case"
+      responses:
+        "200":
+          description: "The owned case including evidence links and planned actions."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Case"
+        "401":
+          "$ref": "./common.yaml#/components/responses/Unauthorized"
+        "404":
+          "$ref": "./common.yaml#/components/responses/NotFound"
+    patch:
+      operationId: "updateCase"
+      tags: ["Core"]
+      summary: "Update a case or mark one action complete"
+      description: "A stale revision returns 409. A supplied document list replaces existing links. Removing a link leaves the upload available outside this case."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/CaseUpdate"
+      responses:
+        "200":
+          description: "The updated case and its new revision."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Case"
+        "400":
+          "$ref": "./common.yaml#/components/responses/BadRequest"
+        "401":
+          "$ref": "./common.yaml#/components/responses/Unauthorized"
+        "404":
+          "$ref": "./common.yaml#/components/responses/NotFound"
+        "409":
+          "$ref": "./common.yaml#/components/responses/Conflict"
+        "422":
+          "$ref": "./common.yaml#/components/responses/Unprocessable"
+        "429":
+          "$ref": "./common.yaml#/components/responses/RateLimited"
+        "503":
+          "$ref": "./common.yaml#/components/responses/Unavailable"
+    delete:
+      operationId: "deleteCase"
+      tags: ["Core"]
+      summary: "Remove access to a case and queue its cleanup"
+      description: "Deletion removes the case and its linked workflows. Uploads are owned independently and can be deleted from the evidence list."
+      responses:
+        "202":
+          description: "Case is no longer accessible. Cleanup removes its links and case-scoped results."
+        "401":
+          "$ref": "./common.yaml#/components/responses/Unauthorized"
+        "404":
+          "$ref": "./common.yaml#/components/responses/NotFound"
+        "503":
+          "$ref": "./common.yaml#/components/responses/Unavailable"
+components:
+  requestBodies:
+    Credentials:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [email, password]
+            properties:
+              email:
+                type: string
+                format: email
+                maxLength: 254
+              password:
+                type: string
+                format: password
+                writeOnly: true
+                minLength: 12
+                maxLength: 72
+                description: Maximum 72 UTF-8 bytes.
+  responses:
+    AccountCreated:
+      description: The account was created.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Account"
+  securitySchemes:
+    userBearer:
+      type: "http"
+      scheme: "bearer"
+      bearerFormat: "JWT"
+      description: "User access token. Core derives the owner from the authenticated subject."
+  schemas:
+    Account:
+      type: object
+      required: [id, email]
+      properties:
+        id:
+          "$ref": "./common.yaml#/components/schemas/Id"
+        email:
+          type: string
+          format: email
+    AccessToken:
+      type: object
+      required: [accessToken, tokenType, expiresIn]
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          const: Bearer
+        expiresIn:
+          const: 900
+    Health:
+      type: "object"
+      required: ["status"]
+      properties:
+        status:
+          type: "string"
+          enum: ["UP", "DOWN", "OUT_OF_SERVICE", "UNKNOWN"]
+    WorkflowInput:
+      type: "object"
+      properties:
+        text:
+          type: "string"
+          minLength: 1
+          maxLength: 20000
+          pattern: "\\S"
+        documentIds:
+          type: "array"
+          items:
+            "$ref": "./common.yaml#/components/schemas/Id"
+          minItems: 1
+          maxItems: 3
+          uniqueItems: true
+        preferredLanguage:
+          "$ref": "./common.yaml#/components/schemas/Language"
+        caseId:
+          "$ref": "./common.yaml#/components/schemas/Id"
+      additionalProperties: false
+      anyOf:
+        - required: ["text"]
+        - required: ["documentIds"]
+    WorkflowAccepted:
+      type: "object"
+      required: ["id"]
+      properties:
+        id:
+          "$ref": "./common.yaml#/components/schemas/Id"
+    Workflow:
+      type: "object"
+      required: ["id", "status", "createdAt", "updatedAt", "steps"]
+      properties:
+        id:
+          "$ref": "./common.yaml#/components/schemas/Id"
+        caseId:
+          "$ref": "./common.yaml#/components/schemas/Id"
+        documentIds:
+          type: array
+          items:
+            "$ref": "./common.yaml#/components/schemas/Id"
+        status:
+          type: "string"
+          enum: ["queued", "running", "succeeded", "partial", "failed"]
+        createdAt:
+          type: "string"
+          format: "date-time"
+        updatedAt:
+          type: "string"
+          format: "date-time"
+        finishedAt:
+          type: "string"
+          format: "date-time"
+        steps:
+          type: "array"
+          items:
+            type: "object"
+            required: ["id", "service", "operation", "status", "attempts"]
+            properties:
+              id:
+                "$ref": "./common.yaml#/components/schemas/Id"
+              service:
+                type: "string"
+                enum: ["paperpilot", "scamshield", "lifebridge", "accessai"]
+              operation:
+                type: "string"
+              status:
+                type: "string"
+                enum: ["pending", "running", "succeeded", "failed", "skipped"]
+              attempts:
+                type: "integer"
+                minimum: 0
+              failureCode:
+                type: "string"
+                description: "Safe step outcome code. Present for failed or skipped steps."
+        result:
+          type: "object"
+          required: ["language", "summary", "limitations"]
+          properties:
+            language:
+              "$ref": "./common.yaml#/components/schemas/Language"
+            summary:
+              type: "string"
+            summaryMode:
+              type: string
+              enum: [reviewed, model, unchanged]
+            intent:
+              type: string
+              enum: [offer, refund, fraud, rent, general]
+            documents:
+              type: "array"
+              items:
+                "$ref": "./paperpilot-api.yaml#/components/schemas/DocumentAnalysis"
+            fraud:
+              "$ref": "./scamshield-api.yaml#/components/schemas/ScamAnalysis"
+            resolution:
+              "$ref": "./lifebridge-api.yaml#/components/schemas/ResolutionPlan"
+            limitations:
+              type: "array"
+              items:
+                type: "string"
+          description: "Machine-readable findings, sources, and risk levels retain their meaning across localization. Fields for unavailable capabilities are omitted."
+      oneOf:
+        - properties:
+            status:
+              enum: ["queued", "running"]
+            finishedAt: false
+            result: false
+        - properties:
+            status:
+              enum: ["succeeded", "partial"]
+          required: ["finishedAt", "result"]
+        - properties:
+            status:
+              const: "failed"
+            result: false
+          required: ["finishedAt"]
+      description: "Queued and running are nonterminal. Successful or partial workflows expose usable results. Failed jobs have no usable result."
+    WorkflowPage:
+      type: "object"
+      required: ["items"]
+      properties:
+        items:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/Workflow"
+        nextCursor:
+          type: "string"
+    Document:
+      type: "object"
+      required: ["id", "fileName", "mediaType", "sizeBytes", "createdAt"]
+      properties:
+        id:
+          "$ref": "./common.yaml#/components/schemas/Id"
+        fileName:
+          type: "string"
+        mediaType:
+          "$ref": "./common.yaml#/components/schemas/InputMediaType"
+        sizeBytes:
+          type: "integer"
+          minimum: 1
+          maximum: 10485760
+        createdAt:
+          type: "string"
+          format: "date-time"
+    CaseInput:
+      type: "object"
+      required: ["title"]
+      properties:
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 160
+          pattern: "\\S"
+        documentIds:
+          type: "array"
+          items:
+            "$ref": "./common.yaml#/components/schemas/Id"
+          maxItems: 20
+          uniqueItems: true
+        sourceRequestId:
+          "$ref": "./common.yaml#/components/schemas/Id"
+          description: "Optional successful or partial workflow. It may be linked to only one case."
+      additionalProperties: false
+    CaseUpdate:
+      type: "object"
+      required: ["revision"]
+      properties:
+        revision:
+          type: "integer"
+          minimum: 1
+          description: "Optimistic concurrency revision. Incremented on every successful case update."
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 160
+          pattern: "\\S"
+        status:
+          type: "string"
+          enum: ["open", "in_progress", "resolved"]
+        documentIds:
+          type: "array"
+          items:
+            "$ref": "./common.yaml#/components/schemas/Id"
+          maxItems: 20
+          uniqueItems: true
+        action:
+          type: "object"
+          required: ["id", "completed"]
+          properties:
+            id:
+              "$ref": "./common.yaml#/components/schemas/Id"
+            completed:
+              type: "boolean"
+          additionalProperties: false
+      minProperties: 2
+      additionalProperties: false
+    Case:
+      type: "object"
+      required: ["id", "title", "status", "revision", "documentIds", "actions", "updatedAt"]
+      properties:
+        id:
+          "$ref": "./common.yaml#/components/schemas/Id"
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 160
+          pattern: "\\S"
+        status:
+          type: "string"
+          enum: ["open", "in_progress", "resolved"]
+        revision:
+          type: "integer"
+          minimum: 1
+          description: "Optimistic concurrency revision. Incremented on every successful case update."
+        documentIds:
+          type: "array"
+          items:
+            "$ref": "./common.yaml#/components/schemas/Id"
+          maxItems: 20
+          uniqueItems: true
+        actions:
+          type: "array"
+          items:
+            type: "object"
+            required: ["id", "title", "completed"]
+            properties:
+              id:
+                "$ref": "./common.yaml#/components/schemas/Id"
+              title:
+                type: "string"
+              completed:
+                type: "boolean"
+              completedAt:
+                type: "string"
+                format: "date-time"
+        updatedAt:
+          type: "string"
+          format: "date-time"
+    CasePage:
+      type: "object"
+      required: ["items"]
+      properties:
+        items:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/Case"
+        nextCursor:
+          type: "string"

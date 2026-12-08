@@ -4,6 +4,20 @@ server:
 spring:
   application:
     name: paperpilot
+  mvc:
+    problemdetails:
+      enabled: true
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${AUREON_JWT_ISSUER:http://localhost:8081}
+          jwk-set-uri: ${AUREON_CORE_URI:http://localhost:8081}/internal/v1/identity/jwks
+          audiences: paperpilot
 
 management:
   endpoints:

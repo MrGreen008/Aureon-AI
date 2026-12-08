@@ -1,6 +1,6 @@
 # AUREON AI roadmap and foundation plan
 
-**Status as of 7 December 2026.** The Day 1 foundation passed its local acceptance checks. See the [verification evidence](codex-evidence/daily-logs/2026-12-07.md), [PRD](docs/PRD.md), [architecture](docs/ARCHITECTURE.md), [development guide](docs/DEVELOPMENT.md), and [open decisions](docs/OPEN-QUESTIONS.md).
+**Status as of 9 December 2026.** Set 1 shipped the dashboard and PaperPilot previews to development. Set 2 added guided workflows, sourced guidance, localization, evidence, and saved cases. Set 3 release verification is in progress. See the [release checks](docs/RELEASE.md), [Set 2 verification](codex-evidence/daily-logs/2026-12-08-set-2.md), [PRD](docs/PRD.md), [architecture](docs/ARCHITECTURE.md), [development guide](docs/DEVELOPMENT.md), and [open decisions](docs/OPEN-QUESTIONS.md).
 
 ## Foundation implementation
 
@@ -29,6 +29,9 @@ docker compose config --quiet
 docker compose up --build --wait
 docker compose ps
 node tests/foundation-smoke.mjs
+node tests/identity-smoke.mjs
+node tests/paperpilot-smoke.mjs
+node tests/workspace-smoke.mjs
 docker compose down
 ```
 
@@ -42,7 +45,8 @@ All dates are December 2026 planning targets. The internal feature freeze is Dec
 | --- | --- | --- |
 | 7 Dec | Capture Day 1 requirements, MVP, architecture, and development environment. | Versioned planning documents, repository audit, and foundation plan ready for review. |
 | 8 Dec | Validate user needs and competitors, decide ownership, and draft API contracts. | Research notes, requirement decisions, and reviewed contract drafts. |
-| 9–11 Dec | After approval, build and verify the foundation. Progress identity and the unified dashboard only as separately scoped product work. | Reproducible builds and local smoke results, CI workflow, and approved design decisions. |
+| 9–10 Dec | Establish Core database ownership, migrations, gateway identity routes, and CI. | Working signup, login, and profile APIs. Verified startup with the existing database volume and smoke checks in CI. |
+| 11 Dec | Build the unified frontend and dashboard shell. | Account workflow accessible from the UI, with a shell for the three flagship scenarios. |
 | 12–13 Dec | PaperPilot PDF and OCR extraction, then structured analysis and redaction. | Synthetic document fixtures, field measurements, and parser failure tests. |
 | 14–15 Dec | ScamShield structural checks and fraud rules, then AI explanations and reporting flow. | Labeled fraud evaluation and evidence-backed example results. |
 | 16–17 Dec | LifeBridge verified source and resolution flow, then AccessAI translation and simplification. | Reviewed source registry, cited guidance, and tests in English, Hindi, and Marathi. |
@@ -52,6 +56,14 @@ All dates are December 2026 planning targets. The internal feature freeze is Dec
 | 23–24 Dec | Prepare demo video, README and sanitized Codex evidence pack, verify and submit. | Submission materials checked against the rules and the entrant's confirmed cutoff. |
 
 Defer P1 and P2 work if integration slips. Reassess the date and scope with the project owner if P0 or release verification is at risk. After the tournament, evaluate standalone versions of LifeBridge, PaperPilot, ScamShield, and AccessAI. LearnVerse and LifeSimulator are separate future projects.
+
+### Remaining work in three sets
+
+| Set | Plan dates | Deliverables | Exit criteria |
+| --- | --- | --- | --- |
+| 1 | 11–13 Dec | Unified dashboard with signup and login, plus PaperPilot PDF text extraction, image and scanned-PDF OCR, redacted findings, page evidence, and checklists. | Browser and API tests cover the three sample document types, credential boundaries, input limits, and parser failures. |
+| 2 | 14–19 Dec | ScamShield fraud assessment, LifeBridge verified guidance and complaint drafts, AccessAI localization, and Core workflow routing, saved cases, and integration. | The Marathi job-offer workflow runs across all four domain services. The refund and rental workflows run end to end with the relevant services. |
+| 3 | 20–24 Dec | Cross-service and security testing, AI evaluation, volunteer testing, fixes, release candidate, deployment, demo, and evidence pack. | Verify the release metrics and startup, freeze on December 22, and submit by the confirmed cutoff. |
 
 ## Lifecycle and evidence
 

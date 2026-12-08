@@ -4,6 +4,28 @@ server:
 spring:
   application:
     name: orchestrator
+  datasource:
+    url: ${AUREON_CORE_DB_URL:jdbc:postgresql://localhost:5432/aureon_core}
+    username: aureon_core
+    password: ${AUREON_CORE_DB_PASSWORD:aureon-core-local-only}
+  mvc:
+    problemdetails:
+      enabled: true
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+
+aureon:
+  services:
+    scamshield: ${AUREON_SCAMSHIELD_URL:http://localhost:8084}
+    lifebridge: ${AUREON_LIFEBRIDGE_URL:http://localhost:8082}
+    accessai: ${AUREON_ACCESSAI_URL:http://localhost:8085}
+  paperpilot:
+    url: ${AUREON_PAPERPILOT_URL:http://localhost:8083}
+  identity:
+    issuer: ${AUREON_JWT_ISSUER:http://localhost:8081}
+    audience: aureon-api
 
 management:
   endpoints:
@@ -13,3 +35,6 @@ management:
   endpoint:
     health:
       show-details: never
+      group:
+        readiness:
+          include: readinessState,db

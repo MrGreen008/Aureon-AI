@@ -2,11 +2,15 @@
 
 ## Foundation development
 
-Start the repository with `docker compose up --build --wait`. Docker publishes only the frontend on `127.0.0.1:3000` and the gateway on `127.0.0.1:8080`. Use `docker compose ps` for readiness, `docker compose logs --tail 100 gateway orchestrator` for routing diagnostics, and `docker compose down` to stop it. Compose uses a dummy PostgreSQL password by default. Copy `.env.example` to `.env` for a local override before first initialization.
+Start the repository with `docker compose up --build --wait`. Docker publishes only the frontend on `127.0.0.1:3000` and the gateway on `127.0.0.1:8080`. Use `docker compose ps --all` for readiness. `postgres-init` exits successfully after preparing Core's database and login. Use `docker compose logs --tail 100 postgres-init gateway orchestrator` for startup diagnostics and `docker compose down` to stop the stack. Compose uses dummy local PostgreSQL passwords. Copy `.env.example` to `.env` for local overrides and set the PostgreSQL admin password before first initialization.
 
 For host builds, use Java 17 and the Maven Wrapper (`.\mvnw.cmd verify` on Windows or `sh ./mvnw verify` on Linux). If using the audited JDK 21, set `JAVA_HOME` to its install directory for the shell and let Maven target Java 17. Use the Node version in `.nvmrc` and run `npm ci`, `npm run lint`, and `npm run build` from `frontend/`. On Windows, `npm.cmd` works when the PowerShell script execution policy blocks `npm.ps1`.
 
-To work on the UI while the Compose gateway is running, stop the Compose frontend with `docker compose stop frontend`, then run `npm run dev` in `frontend/`. Vite serves the UI on port 3000 and forwards the health route to port 8080.
+To work on the UI while the Compose gateway is running, stop the Compose frontend with `docker compose stop frontend`, then run `npm run dev` in `frontend/`. Vite serves the UI on port 3000 and forwards health, identity, and document previews to port 8080. The identity and PaperPilot smoke tests create synthetic accounts. [Identity configuration](decisions/0003-core-identity-and-database.md) · [Preview limits](decisions/0004-paperpilot-preview.md)
+
+With the stack running, execute `node tests/paperpilot-smoke.mjs` from the root. From `frontend/`, install Chromium with `npx playwright install chromium` and run `npx playwright test` for dashboard and OCR browser checks. The browser creates its own synthetic images.
+
+Run `node tests/workspace-smoke.mjs` for workflow polling, evidence limits and ownership, and saved cases. The Playwright workspace suite covers the 360 px mobile refund workflow and 1440 px desktop offer and rental workflows. The [workflow decision](decisions/0005-workspace-integration.md) describes optional model configuration and retention.
 
 ## Day 1 baseline audit
 
