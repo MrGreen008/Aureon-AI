@@ -69,15 +69,19 @@ test('desktop reviews a Marathi offer and a rental agreement', async ({ page }) 
   await page.getByRole('button', { name: 'Start analysis' }).click();
   await expect(page.getByText('high risk', { exact: true })).toBeVisible({ timeout: 35_000 });
   await expect(page.locator('[lang="mr"]')).toContainText('अधिकृत');
+  await expect(page.getByRole('listitem').filter({ hasText: /salary .*Page 1.*45000/s }).first()).toBeVisible();
   await expect(page.getByRole('link', { name: 'National Cyber Crime Reporting Portal' })).toHaveAttribute('href', 'https://cybercrime.gov.in/');
   await page.getByText('Workflow history', { exact: true }).click();
   for (const service of ['AccessAI', 'PaperPilot', 'ScamShield', 'LifeBridge']) {
     await expect(page.getByRole('listitem').filter({ hasText: new RegExp('^' + service + ' ·') }).first()).toBeVisible();
   }
   await page.getByLabel('Describe what happened').fill('Review my rental agreement.');
-  await page.getByLabel('Evidence files').setInputFiles(pdf('lease.pdf', ['Monthly rent: INR 15000', 'Deposit: INR 25000', 'Notice period: 30 days']));
+  await page.getByLabel('Evidence files').setInputFiles(pdf('lease.pdf', ['Monthly rent: INR 15000', 'Deposit: INR 25000',
+    'Notice period: 30 days', 'Lock-in: 6 months', 'Termination requires written notice.']));
   await page.getByRole('button', { name: 'Start analysis' }).click();
   await expect(page.getByRole('heading', { name: 'What to verify' })).toBeVisible({ timeout: 35_000 });
   await expect(page.getByRole('listitem').filter({ hasText: /rent .*Page 1.*15000/s }).first()).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: /lock in period .*Page 1.*6 months/s }).first()).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: /termination clause .*Page 1.*written notice/s }).first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

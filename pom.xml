@@ -46,4 +46,45 @@
     <build>
         <finalName>app</finalName>
     </build>
+
+    <profiles>
+        <profile>
+            <id>release-coverage</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-dependency-plugin</artifactId>
+                        <inherited>false</inherited>
+                        <executions>
+                            <execution>
+                                <id>release-coverage-tools</id>
+                                <phase>validate</phase>
+                                <goals><goal>copy</goal></goals>
+                                <configuration>
+                                    <outputDirectory>${project.build.directory}/release-coverage</outputDirectory>
+                                    <artifactItems>
+                                        <artifactItem>
+                                            <groupId>org.jacoco</groupId>
+                                            <artifactId>org.jacoco.agent</artifactId>
+                                            <version>0.8.16</version>
+                                            <classifier>runtime</classifier>
+                                            <destFileName>agent.jar</destFileName>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>org.jacoco</groupId>
+                                            <artifactId>org.jacoco.cli</artifactId>
+                                            <version>0.8.16</version>
+                                            <classifier>nodeps</classifier>
+                                            <destFileName>cli.jar</destFileName>
+                                        </artifactItem>
+                                    </artifactItems>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

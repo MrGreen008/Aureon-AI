@@ -56,7 +56,7 @@ export function Dashboard({ email, token, onError }: { email: string; token: str
     }
   }
 
-  return <main id="main" className="wrap dashboard">
+  return <main id="main" tabIndex={-1} className="wrap dashboard">
     <header className="page-heading"><p className="eyebrow">Workspace</p><h1>Document desk</h1><p className="muted">Signed in as {email}</p></header>
     <nav aria-label="Workspace" className="workspace-nav">
       <button className="secondary" aria-pressed={view === 'preview'} disabled={busy} onClick={() => setView('preview')}>Quick preview</button>

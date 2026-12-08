@@ -19,11 +19,17 @@ class ScamController {
             "(?i)\\b(?:no\\s+(?:upfront|advance|processing|registration)\\s+(?:fee|payment|charge)"
                     + "|(?:upfront\\s+(?:fee|payment)|(?:processing|registration)\\s+fee)\\s+"
                     + "(?:is\\s+|are\\s+)?(?:not required|waived))\\b");
+    private static final Pattern CREDENTIAL_ADVICE = Pattern.compile(
+            "(?iu)\\b(?:never|do not|don't)\\s+(?:share|send|enter|provide)\\s+(?:your\\s+)?"
+                    + "(?:otp|password|pin|verification code)\\b");
     private static final List<Signal> SIGNALS = List.of(
-            signal("upfront_payment", "\\b(upfront|advance fee|processing fee|registration fee|pay a fee|pay before)\\b|आगाऊ|पहले भुगतान",
+            signal("upfront_payment", "\\b(upfront|advance fee|processing fee|registration fee|pay a fee|pay before)\\b|आगाऊ|पहले भुगतान"
+                            + "|\\b(?:asks?|wants?|requests?|requires?|demands?)\\b.{0,40}\\bdeposit\\b.{0,40}\\b(?:interview|joining|appointment|job offer)\\b",
                     "The message or evidence requests an upfront payment.", 3),
             signal("credential_request", "\\b(share|send|enter|verify|provide)\\b.{0,45}\\b(otp|password|pin|verification code)\\b",
                     "The message requests a password, PIN, or one-time verification code.", 3),
+            signal("identity_request", "\\b(asks?|asked|send|share|provide)\\b.{0,55}\\b(?:identity number|aadhaar number)\\b",
+                    "The message may request sensitive identity information. Verify why it is needed through an independent channel.", 3),
             signal("time_pressure", "\\b(act now|urgent|immediately|within (?:\\d+|one) hours?)\\b|तात्काळ|तुरंत",
                     "Time pressure can discourage independent verification.", 1),
             signal("unusual_payment", "\\b(gift cards?|crypto(?:currency)?|personal account)\\b",
@@ -78,9 +84,12 @@ class ScamController {
     }
 
     private static boolean matches(Signal signal, String text) {
-        if (!signal.code().equals("upfront_payment")) return signal.pattern().matcher(text).find();
-        // A statement that a fee is waived is different from a separate demand elsewhere in the message.
-        return signal.pattern().matcher(EXPLICITLY_FREE.matcher(text).replaceAll(" ")).find();
+        String content = switch (signal.code()) {
+            case "credential_request" -> CREDENTIAL_ADVICE.matcher(text).replaceAll(" ");
+            case "upfront_payment" -> EXPLICITLY_FREE.matcher(text).replaceAll(" ");
+            default -> text;
+        };
+        return signal.pattern().matcher(content).find();
     }
 
     private static void inspectUrl(String value, Map<String, Hit> hits) {

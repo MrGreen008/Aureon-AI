@@ -1,6 +1,6 @@
 # AUREON AI roadmap and foundation plan
 
-**Status as of 9 December 2026.** Set 1 shipped the dashboard and PaperPilot previews to development. Set 2 added guided workflows, sourced guidance, localization, evidence, and saved cases. Set 3 release verification is in progress. See the [release checks](docs/RELEASE.md), [Set 2 verification](codex-evidence/daily-logs/2026-12-08-set-2.md), [PRD](docs/PRD.md), [architecture](docs/ARCHITECTURE.md), [development guide](docs/DEVELOPMENT.md), and [open decisions](docs/OPEN-QUESTIONS.md).
+**Status as of 9 December 2026.** Set 1 shipped the dashboard and PaperPilot previews to development. Set 2 added guided workflows, sourced guidance, localization, evidence, and saved cases. Set 3 prepares the runnable release, its verification, and the submission handoff. Final acceptance includes the live-model and volunteer results and owner-led QA and submission. See the [release checks](docs/RELEASE.md), [evidence pack](codex-evidence/README.md), [PRD](docs/PRD.md), [architecture](docs/ARCHITECTURE.md), and [open decisions](docs/OPEN-QUESTIONS.md).
 
 ## Foundation implementation
 

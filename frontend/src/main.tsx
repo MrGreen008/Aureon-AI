@@ -58,7 +58,7 @@ function SignIn({ onSession, notice }: { onSession: (session: Session) => void; 
     }
   }
 
-  return <main id="main" className="landing wrap">
+  return <main id="main" tabIndex={-1} className="landing wrap">
     <div>
       <p className="eyebrow">Document workspace</p>
       <h1>Understand what<br className="wide-break" /> you’re reading.</h1>
@@ -84,6 +84,11 @@ function SignIn({ onSession, notice }: { onSession: (session: Session) => void; 
 function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [notice, setNotice] = useState('');
+  const [largeText, setLargeText] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('large-text', largeText);
+  }, [largeText]);
 
   function signOut(expired = false) {
     setNotice(expired ? 'Your session expired. Sign in to continue.' : '');
@@ -108,7 +113,11 @@ function App() {
     <a className="skip-link" href="#main">Skip to content</a>
     <header className="topbar"><div className="wrap topbar-inner">
       <span className="brand">Aureon <span>AI</span></span>
-      <div className="header-actions"><ConnectionStatus />{session && <button className="secondary" onClick={() => signOut()}>Sign out</button>}</div>
+      <div className="header-actions">
+        <ConnectionStatus />
+        <button className="secondary" aria-pressed={largeText} onClick={() => setLargeText(value => !value)}>Larger text</button>
+        {session && <button className="secondary" onClick={() => signOut()}>Sign out</button>}
+      </div>
     </div></header>
     {session ? <Dashboard email={session.account.email} token={session.accessToken} onError={handlePreviewError} />
       : <SignIn notice={notice} onSession={value => { setNotice(''); setSession(value); }} />}

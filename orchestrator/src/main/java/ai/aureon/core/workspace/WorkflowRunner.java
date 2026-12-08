@@ -24,16 +24,16 @@ class WorkflowRunner {
     private static final org.slf4j.Logger LOG = LoggerFactory.getLogger(WorkflowRunner.class);
     private static final Set<String> LANGUAGES = Set.of("en", "hi", "mr");
     private static final Pattern EMPLOYMENT = Pattern.compile(
-            "\\b(?:job offer|employment offer|recruiters?|appointment letter)\\b|नोकरी|नौकरी"
+            "\\b(?:job offer|employment offer|offer of employment|recruiters?|appointment letter|joining letter)\\b|नोकरी|नौकरी"
                     + "|\\b(?:employer|hiring)\\b.{0,80}\\bappointment terms\\b");
     private static final Pattern REFUND = Pattern.compile(
-            "\\b(?:refunds?|reimbursements?|money back)\\b|परतावा|धनवापसी");
+            "\\b(?:refunds?|reimbursements?|money back|revers(?:e|ed|ing) (?:the|my) charge)\\b|परतावा|धनवापसी");
     private static final Pattern SUSPICIOUS = Pattern.compile(
             "\\b(?:scams?|fraud|phishing|otp)\\b|https?://|फसवणूक|धोखाधड़ी"
-                    + "|\\b(?:asks?|asked|request(?:s|ed)?|told)\\b.{0,55}\\b(?:pin|password|gift cards?)\\b"
+                    + "|\\b(?:asks?|asked|request(?:s|ed)?|told)\\b.{0,55}\\b(?:pin|password|gift cards?|identity number)\\b"
                     + "|\\bgift cards?\\b.{0,50}\\b(?:prize|claim)\\b");
     private static final Pattern RENTAL = Pattern.compile(
-            "\\b(?:rental|tenants?|leases?|rent agreement|monthly rent|flat agreement)\\b|भाडे|किराया");
+            "\\b(?:rental|tenants?|tenancy|leases?|rent agreement|monthly rent|flat agreement)\\b|भाडे|किराया");
     private final WorkspaceStore store;
     private final WorkspaceJson json;
     private final DomainClients domain;

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as wait } from 'node:timers/promises';
 import { textPdf } from './document-fixtures.mjs';
@@ -40,12 +41,12 @@ async function upload(token, name, lines) {
 
 const token = await account();
 const other = await account();
-async function run(data, key = randomUUID()) {
+async function run(data, key = randomUUID(), status = 'succeeded') {
   const accepted = await expected(call('/requests', { method: 'POST', token, data, key }), 202, 'submit');
   for (let attempt = 0; attempt < 75; attempt++) {
     const workflow = await expected(call('/requests/' + accepted.id, { token }), 200, 'poll');
     if (!['queued', 'running'].includes(workflow.status)) {
-      assert.equal(workflow.status, 'succeeded', JSON.stringify(workflow.steps));
+      assert.equal(workflow.status, status, JSON.stringify(workflow.steps));
       return workflow;
     }
     await wait(350);
@@ -130,4 +131,30 @@ await expected(call('/requests/' + rental.id, { token }), 404, 'linked workflow 
 await expected(call('/documents/' + lease.id, { token }), 200, 'independent rental evidence survives removal');
 const library = await expected(call('/documents', { token }), 200, 'evidence library');
 assert.ok(library.items.some(item => item.id === invoice.id) && library.items.every(item => item.id !== rejection.id));
+
+const concurrentKey = randomUUID();
+const standaloneCase = { title: 'Track follow-up', documentIds: [invoice.id] };
+const [firstSave, retrySave] = await Promise.all([1, 2].map(() => expected(
+  call('/cases', { method: 'POST', token, key: concurrentKey, data: standaloneCase }), 201, 'concurrent case retry')));
+assert.equal(firstSave.id, retrySave.id);
+await expected(call('/cases/' + firstSave.id, { method: 'PATCH', token: other, data: { revision: 1, title: 'Unauthorized update' } }), 404, 'case update ownership');
+await expected(call('/cases/' + firstSave.id, { method: 'DELETE', token: other }), 404, 'case deletion ownership');
+const attached = await run({ text: 'Please review the refund.', caseId: firstSave.id });
+assert.equal(attached.caseId, firstSave.id);
+assert.equal((await expected(call('/cases/' + firstSave.id, { method: 'PATCH', token, data: { revision: 1,
+  title: 'Updated follow-up', documentIds: [] } }), 200, 'change case evidence')).title, 'Updated follow-up');
+
+if (process.argv.includes('--check-outage')) {
+  const compose = (...args) => execFileSync('docker', ['compose', ...args], { stdio: 'inherit' });
+  compose('stop', 'scamshield');
+  try {
+    const partial = await run(offerInput, randomUUID(), 'partial');
+    assert.ok(partial.steps.some(step => step.service === 'scamshield' && step.status === 'failed' && step.attempts === 2));
+    assert.ok(partial.result.documents.length && partial.result.resolution.sources.length);
+  } finally {
+    compose('up', '--no-build', '--wait', '--wait-timeout', '120', 'scamshield');
+  }
+  assert.equal((await run(offerInput)).result.fraud.risk, 'high');
+  console.log('ScamShield outage preserved evidence and guidance, and a new request recovered after restart.');
+}
 console.log('Set 2 API passed for all three flagship workflows, localization, sourced guidance, cases, and ownership boundaries.');

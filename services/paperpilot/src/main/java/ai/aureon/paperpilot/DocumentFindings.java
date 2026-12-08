@@ -61,7 +61,6 @@ final class DocumentFindings {
                     findings.add(new Finding(rule.kind(), line, page.scanned() ? "medium" : "high",
                             new Evidence(id, page.number(), line)));
                     checklist.add(rule.action());
-                    break;
                 }
             }
         }

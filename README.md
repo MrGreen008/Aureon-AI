@@ -1,7 +1,7 @@
 # Aureon-AI
 An AI-powered microservices platform for document intelligence, fraud detection, everyday problem resolution, and multilingual accessibility.
 
-## Run the local foundation
+## Run AUREON AI locally
 
 With Docker and the Compose plugin running, start the stack from the repository root.
 
@@ -17,7 +17,7 @@ docker compose up --build --wait
 - Run `node tests/workspace-smoke.mjs` for the flagship workflows, case state, and account isolation.
 - Run `docker compose down` to stop the stack. The local PostgreSQL volume persists across runs.
 
-The foundation uses dummy local configuration and requires no AI credentials. See [development setup and diagnostics](docs/DEVELOPMENT.md#foundation-development).
+The local release uses reviewed guidance by default and requires no AI credentials. The optional live overview uses a configured provider. See the [release checks](docs/RELEASE.md), [demo and submission handoff](docs/SUBMISSION.md), and [development setup](docs/DEVELOPMENT.md#foundation-development).
 
 ## Project planning
 
@@ -30,3 +30,4 @@ The local dashboard supports account signup, transient document previews, guided
 - [Development setup and local environment audit](docs/DEVELOPMENT.md)
 - [Roadmap and foundation implementation plan](PLANS.md)
 - [Persistent project instructions](AGENTS.md)
+- [Codex evidence pack](codex-evidence/README.md)

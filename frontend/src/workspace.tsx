@@ -24,7 +24,7 @@ function ReportView({ report }: { report: Report }) {
   const draft = report.resolution?.draft;
   return <div className="stack workflow-report">
     <div><h3>Overview</h3><p className="lede" lang={report.language}>{report.summary}</p>
-      {report.summaryMode === 'model' && <p className="muted">Model-assisted overview</p>}</div>
+      <p className="muted">{report.summaryMode === 'model' ? 'Model-assisted overview' : 'Reviewed guidance'}</p></div>
     {report.fraud && <section className="result-section">
       <h3>Fraud assessment <span className="status-pill">{readable(report.fraud.risk)} risk</span></h3>
       <p>{report.fraud.explanation}</p>

@@ -9,6 +9,9 @@ function request(url, options) {
 
 const page = await request(frontend);
 assert.equal(page.status, 200, 'The React shell must load');
+assert.match(page.headers.get('content-security-policy') || '', /frame-ancestors 'none'/);
+assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
+assert.equal(page.headers.get('referrer-policy'), 'no-referrer');
 assert.match(await page.text(), /<title>AUREON AI<\/title>/);
 
 for (const origin of [gateway, frontend]) {

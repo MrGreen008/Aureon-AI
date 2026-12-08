@@ -13,10 +13,23 @@ Desk research on 8 December 2026 reviewed public capabilities and reporting work
 
 ## Volunteer checks
 
-Use synthetic inputs and 5–10 volunteers once the three workflows are executable. Ask what the user would do next in their own words. Capture task completion, misunderstood wording, and whether the supporting evidence and next step were visible.
+Use synthetic inputs and 5–10 volunteers. Ask what the user would do next in their own words. Capture task completion, misunderstood wording, and whether the supporting evidence and next step were visible. Give each volunteer a synthetic account on a locally hosted test instance and use a mix of mobile and desktop. Facilitate the session in the participant's preferred supported language, recording the language and device rather than names or contact details.
+
+To generate the four synthetic attachments with the existing browser tooling, run from the repository root after installing Chromium and the frontend dependencies.
+
+```sh
+node frontend/demo-fixtures.mjs
+```
+
+The attachments are written to `target/demo-fixtures`. Use **Guided analysis** and give participants the goal before showing them the controls.
 
 | Scenario | What to observe |
 | --- | --- |
-| Marathi job offer | Can the volunteer explain the payment red flag, find the relevant PDF page, and identify one verification step? |
-| Refund dispute | Can the volunteer find the transaction evidence, distinguish an email draft from a submitted complaint, and mark an action complete? |
-| Rental agreement | Can the volunteer find the quoted rent, deposit, and notice period and formulate a question using the checklist? |
+| Marathi job offer | Upload `job-offer.pdf` with `मला नोकरीच्या ऑफरसाठी आगाऊ पैसे मागितले. हे योग्य आहे का?`. Can the volunteer explain the payment red flag, find the relevant PDF page, and identify one verification step? |
+| Refund dispute | Upload `invoice.pdf` and `refund-rejection.png`. Can the volunteer find the transaction evidence, identify where the draft will be reviewed, and mark a saved case action complete? |
+| Rental agreement | Upload `rental-agreement.pdf`. Can the volunteer find the quoted rent, deposit, and notice period and formulate a question using the checklist? |
+
+Record one row per scenario. Use **independent**, **with help**, or **blocked** for completion and quote only anonymized, consented feedback. Report the count at each completion level with the main blocker and any retest result.
+
+| Participant code | Device / width | Language | Scenario | Completion | Evidence page located | Next step identified | Time | Observation / retest |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |

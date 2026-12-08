@@ -10,11 +10,12 @@
   --border: #2c3b53;
 }
 
+:root.large-text { font-size: 125%; }
 body { min-width: 280px; min-height: 100vh; background: radial-gradient(ellipse at 11% 0%, #172642 0%, #0b1220 55%); }
 .wrap { width: min(1120px, calc(100% - 3rem)); margin-inline: auto; }
 .topbar { border-bottom: 1px solid var(--border); background: #0b1220cc; }
 .topbar-inner, .header-actions, .connection { display: flex; align-items: center; gap: .85rem; }
-.topbar-inner { justify-content: space-between; min-height: 74px; padding-block: .6rem; }
+.topbar-inner { justify-content: space-between; flex-wrap: wrap; min-height: 74px; padding-block: .6rem; }
 .header-actions { flex-wrap: wrap; justify-content: flex-end; }
 .brand { font-family: Georgia, serif; font-size: 1.75rem; color: #fff; white-space: nowrap; }
 .brand span, .eyebrow { color: var(--gold); }
@@ -89,4 +90,5 @@ button:disabled { cursor: wait; opacity: .65; }
   .wide-break { display: none; }
   .wrap { width: calc(100% - 2rem); }
   .connection { gap: .35rem; }
+  .header-actions { justify-content: flex-start; }
 }
