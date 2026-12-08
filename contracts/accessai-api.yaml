@@ -2,7 +2,7 @@ openapi: "3.1.2"
 info:
   title: "AccessAI API"
   version: "0.1.0"
-  description: "Draft private API for English, Hindi, and Marathi text workflows."
+  description: "Private API for English, Hindi, and Marathi text workflows."
 servers:
   - url: "http://accessai:8085"
 security:
@@ -149,6 +149,9 @@ components:
       type: "object"
       required: ["text", "language", "limitations"]
       properties:
+        mode:
+          type: string
+          enum: [reviewed, model, unchanged]
         text:
           type: "string"
         language:

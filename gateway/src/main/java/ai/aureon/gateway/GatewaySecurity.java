@@ -19,6 +19,8 @@ class GatewaySecurity {
                 .authorizeExchange(auth -> auth
                         .pathMatchers(HttpMethod.GET, "/api/v1/auth/me").authenticated()
                         .pathMatchers(HttpMethod.POST, "/api/v1/document-previews").authenticated()
+                        .pathMatchers("/api/v1/documents", "/api/v1/documents/**", "/api/v1/requests",
+                                "/api/v1/requests/**", "/api/v1/cases", "/api/v1/cases/**").authenticated()
                         .anyExchange().permitAll())
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
                 .build();

@@ -16,9 +16,9 @@ The Day 1 priorities remain the release baseline. The proposed resolutions below
 | Decision | What to define | Needed by |
 | --- | --- | --- |
 | Public identity hardening | Decide email verification, account recovery, refresh and revocation, rate limits, durable signing keys, and workload credential provisioning. [Local identity decision](decisions/0003-core-identity-and-database.md) | Before public access or private capability integration, as applicable |
-| API review | Review the [Day 2 drafts](../contracts/README.md), including evidence deletion and partial results, against the flagship workflows. | Business endpoint implementation |
-| Execution lifecycle | Set workflow and dependency deadlines, transient error categories, lease duration, retry budgets, and whether later milestones need user cancellation. | Core workflow implementation |
-| Storage and privacy | Decide upload storage and encryption, retention for saved and unsaved analyses, deletion of derived data, history and backups, provider disclosure and retention terms, and what can leave the platform. Review applicable privacy obligations before public use. | Real data handling |
+| API review | Confirm the implemented [workspace contracts](../contracts/README.md), including evidence deletion and partial results, in the release review. | Release review |
+| Execution lifecycle | Evaluate production queue limits and cancellation. The local worker leases and checkpoints capability calls, and retries transient failures once. | Release review |
+| Storage and privacy | Decide production encryption, saved and unsaved evidence retention, backup expiry, and provider disclosure. The local Core database owns evidence and dependent result deletion. | Real data handling |
 | Document boundaries | Confirm the draft file and page limits. Choose decoded image limits, OCR language packs, scanned document behavior, and confidence thresholds. | PaperPilot design |
 | Source governance | Decide supported consumer categories, initial official-source list, provenance and review cadence, retrieval approach and pgvector need, and behavior when no verified answer exists. | LifeBridge design |
 | Fraud evaluation | Define risk levels, evidence requirements, evaluation labels, and thresholds for precision, recall, and false negatives. Validate structural checks without visiting submitted URLs. | ScamShield design |

@@ -10,6 +10,7 @@ import java.util.List;
 import javax.imageio.ImageIO;
 import javax.imageio.stream.MemoryCacheImageInputStream;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
 import org.apache.pdfbox.rendering.ImageType;
 import org.apache.pdfbox.rendering.PDFRenderer;
@@ -29,12 +30,7 @@ class DocumentText {
     }
 
     Extraction read(byte[] bytes, String claimedType) {
-        String actualType = mediaType(bytes);
-        if (actualType == null || claimedType != null && !claimedType.equals("application/octet-stream")
-                && !actualType.equalsIgnoreCase(claimedType)) {
-            throw new DocumentProblem(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "invalid_media_type",
-                    "Supply a PDF, PNG, or JPEG with a matching media type.");
-        }
+        String actualType = verifyMediaType(bytes, claimedType);
         try {
             return actualType.equals("application/pdf") ? pdf(bytes) : image(bytes, actualType);
         } catch (InvalidPasswordException e) {
@@ -44,16 +40,39 @@ class DocumentText {
         }
     }
 
+    String inspect(byte[] bytes, String claimedType) {
+        String type = verifyMediaType(bytes, claimedType);
+        try {
+            if (type.equals("application/pdf")) {
+                try (var document = Loader.loadPDF(bytes)) {
+                    validatePdf(document);
+                }
+            } else {
+                withImage(bytes, type, reader -> null);
+            }
+            return type;
+        } catch (InvalidPasswordException e) {
+            throw unreadable("encrypted_document", "Password-protected PDFs are unsupported.");
+        } catch (IOException e) {
+            throw unreadable("unreadable_document", "The file could not be read as a supported document.");
+        }
+    }
+
+    private static String verifyMediaType(byte[] bytes, String claimedType) {
+        String actualType = mediaType(bytes);
+        if (actualType == null || claimedType != null && !claimedType.equals("application/octet-stream")
+                && !actualType.equalsIgnoreCase(claimedType)) {
+            throw new DocumentProblem(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "invalid_media_type",
+                    "Supply a PDF, PNG, or JPEG with a matching media type.");
+        }
+        return actualType;
+    }
+
     private Extraction pdf(byte[] bytes) throws IOException {
         var pages = new ArrayList<Page>();
         var limitations = new ArrayList<String>();
         try (var document = Loader.loadPDF(bytes)) {
-            if (document.isEncrypted()) {
-                throw unreadable("encrypted_document", "Password-protected PDFs are unsupported.");
-            }
-            if (document.getNumberOfPages() < 1 || document.getNumberOfPages() > MAX_PAGES) {
-                throw unreadable("page_limit", "Use a PDF with between 1 and 20 pages.");
-            }
+            validatePdf(document);
             var renderer = new PDFRenderer(document);
             renderer.setSubsamplingAllowed(true);
             var stripper = new PDFTextStripper();
@@ -106,7 +125,19 @@ class DocumentText {
         return new Extraction(pages, limitations);
     }
 
+    private static void validatePdf(PDDocument document) {
+        if (document.isEncrypted()) throw unreadable("encrypted_document", "Password-protected PDFs are unsupported.");
+        if (document.getNumberOfPages() < 1 || document.getNumberOfPages() > MAX_PAGES) {
+            throw unreadable("page_limit", "Use a PDF with between 1 and 20 pages.");
+        }
+    }
+
     private Extraction image(byte[] bytes, String type) throws IOException {
+        return withImage(bytes, type, reader -> new Extraction(
+                List.of(new Page(1, recognize(reader.read(0), Duration.ofSeconds(12)), true)), List.of()));
+    }
+
+    private static <T> T withImage(byte[] bytes, String type, ImageOperation<T> operation) throws IOException {
         try (var input = new MemoryCacheImageInputStream(new ByteArrayInputStream(bytes))) {
             var readers = ImageIO.getImageReadersByMIMEType(type);
             if (!readers.hasNext()) {
@@ -120,11 +151,15 @@ class DocumentText {
                 if (width < 1 || height < 1 || width > 7_000 || height > 7_000 || (long) width * height > MAX_PIXELS) {
                     throw unreadable("image_dimensions", "Use an image of up to 8 megapixels and 7,000 pixels on either side.");
                 }
-                return new Extraction(List.of(new Page(1, recognize(reader.read(0), Duration.ofSeconds(12)), true)), List.of());
+                return operation.process(reader);
             } finally {
                 reader.dispose();
             }
         }
+    }
+
+    private interface ImageOperation<T> {
+        T process(javax.imageio.ImageReader reader) throws IOException;
     }
 
     private String recognize(BufferedImage image, Duration timeout) {

@@ -10,6 +10,8 @@ To work on the UI while the Compose gateway is running, stop the Compose fronten
 
 With the stack running, execute `node tests/paperpilot-smoke.mjs` from the root. From `frontend/`, install Chromium with `npx playwright install chromium` and run `npx playwright test` for dashboard and OCR browser checks. The browser creates its own synthetic images.
 
+Run `node tests/workspace-smoke.mjs` for workflow polling, evidence limits and ownership, and saved cases. The Playwright workspace suite covers the 360 px mobile refund workflow and 1440 px desktop offer and rental workflows. The [workflow decision](decisions/0005-workspace-integration.md) describes optional model configuration and retention.
+
 ## Day 1 baseline audit
 
 Checked on 7 December 2026, before foundation implementation.

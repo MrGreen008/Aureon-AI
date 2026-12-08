@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api } from './api';
+import { CaseDesk, WorkflowDesk } from './workspace';
 
 type Preview = {
   status: 'complete' | 'partial' | 'insufficient_text';
@@ -14,6 +15,7 @@ const headline = { complete: 'Preview ready', partial: 'Partial preview', insuff
 const fileLimit = 10 * 1024 * 1024;
 
 export function Dashboard({ email, token, onError }: { email: string; token: string; onError: (error: unknown) => string }) {
+  const [view, setView] = useState<'preview' | 'workflow' | 'cases'>('preview');
   const [mode, setMode] = useState<'file' | 'text'>('file');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -56,7 +58,14 @@ export function Dashboard({ email, token, onError }: { email: string; token: str
 
   return <main id="main" className="wrap dashboard">
     <header className="page-heading"><p className="eyebrow">Workspace</p><h1>Document desk</h1><p className="muted">Signed in as {email}</p></header>
-    <div className="workspace">
+    <nav aria-label="Workspace" className="workspace-nav">
+      <button className="secondary" aria-pressed={view === 'preview'} disabled={busy} onClick={() => setView('preview')}>Quick preview</button>
+      <button className="secondary" aria-pressed={view === 'workflow'} disabled={busy} onClick={() => setView('workflow')}>Guided analysis</button>
+      <button className="secondary" aria-pressed={view === 'cases'} disabled={busy} onClick={() => setView('cases')}>Saved cases</button>
+    </nav>
+    {view === 'workflow' && <WorkflowDesk token={token} onError={onError} />}
+    {view === 'cases' && <CaseDesk token={token} onError={onError} />}
+    {view === 'preview' && <><div className="workspace">
       <section className="panel" aria-labelledby="preview-title">
         <p className="eyebrow">PaperPilot</p><h2 id="preview-title">Analyze a document</h2>
         <p className="muted">Preview key terms and next steps. Uploads are processed for this preview and discarded.</p>
@@ -93,6 +102,6 @@ export function Dashboard({ email, token, onError }: { email: string; token: str
       </div>}
       {result.checklist.length > 0 && <div className="checklist"><h3>What to verify</h3><ul>{result.checklist.map(item => <li key={item}>{item}</li>)}</ul></div>}
       {result.limitations.length > 0 && <div className="checklist muted"><h3>Limitations</h3><ul>{result.limitations.map(item => <li key={item}>{item}</li>)}</ul></div>}
-    </section>}
+    </section>}</>}
   </main>;
 }

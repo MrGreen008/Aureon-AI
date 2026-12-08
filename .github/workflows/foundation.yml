@@ -46,6 +46,8 @@ jobs:
           node tests/foundation-smoke.mjs
           node tests/identity-smoke.mjs
           node tests/paperpilot-smoke.mjs
+          node tests/workspace-smoke.mjs
+          node tests/release-evaluation.mjs
       - name: Verify the dashboard in Chromium
         working-directory: frontend
         run: npx playwright test

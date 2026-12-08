@@ -51,6 +51,17 @@ spring:
                 - name: RequestSize
                   args:
                     maxSize: 11534336
+            - id: core-workspace
+              uri: ${AUREON_CORE_URI:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/documents,/api/v1/documents/*,/api/v1/requests,/api/v1/requests/*,/api/v1/cases,/api/v1/cases/*
+                - Method=GET,POST,PATCH,DELETE
+              metadata:
+                response-timeout: 60000
+              filters:
+                - name: RequestSize
+                  args:
+                    maxSize: 11534336
 
 management:
   server:

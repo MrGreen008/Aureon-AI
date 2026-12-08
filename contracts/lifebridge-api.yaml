@@ -2,7 +2,7 @@ openapi: "3.1.2"
 info:
   title: "LifeBridge API"
   version: "0.1.0"
-  description: "Draft private API for verified resolution and reporting guidance."
+  description: "Private API for verified resolution and reporting guidance."
 servers:
   - url: "http://lifebridge:8082"
 security:

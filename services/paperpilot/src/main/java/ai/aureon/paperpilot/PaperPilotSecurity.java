@@ -19,7 +19,7 @@ class PaperPilotSecurity {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/internal/v1/documents/analyze")
+                        .requestMatchers(HttpMethod.POST, "/internal/v1/documents/analyze", "/internal/v1/documents/inspect")
                         .hasAuthority("SCOPE_document:analyze")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))

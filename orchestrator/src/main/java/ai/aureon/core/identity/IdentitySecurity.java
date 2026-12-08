@@ -45,6 +45,8 @@ class IdentitySecurity {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/signup", "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/me").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/document-previews").authenticated()
+                        .requestMatchers("/api/v1/documents", "/api/v1/documents/**", "/api/v1/requests",
+                                "/api/v1/requests/**", "/api/v1/cases", "/api/v1/cases/**").authenticated()
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
                 .build();

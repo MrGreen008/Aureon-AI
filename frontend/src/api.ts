@@ -17,7 +17,8 @@ export async function api<T>(path: string, options: RequestInit = {}, timeout = 
     const detail = typeof problem?.detail === 'string' ? problem.detail : '';
     throw new ApiError(response.status, detail);
   }
-  return response.json() as Promise<T>;
+  const body = await response.text();
+  return (body ? JSON.parse(body) : undefined) as T;
 }
 
 export function errorMessage(error: unknown, fallback: string) {

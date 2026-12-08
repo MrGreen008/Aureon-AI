@@ -2,7 +2,7 @@ openapi: "3.1.2"
 info:
   title: "AUREON Core API"
   version: "0.1.0"
-  description: "Local readiness and identity APIs, plus drafts for workflows, uploads, and cases."
+  description: "Local readiness, identity, evidence, asynchronous workflows, and saved cases."
 servers:
   - url: "http://127.0.0.1:8080"
     description: "Local development gateway"
@@ -272,6 +272,25 @@ paths:
         "404":
           "$ref": "./common.yaml#/components/responses/NotFound"
   "/api/v1/documents":
+    get:
+      operationId: listEvidence
+      tags: [Core]
+      summary: List independently uploaded evidence owned by the caller
+      responses:
+        "200":
+          description: The caller's evidence metadata ordered newest first. The local workspace allows up to 30 uploads.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Document"
+        "401":
+          description: A valid user bearer token is required.
     post:
       operationId: "uploadDocument"
       tags: ["Core"]
@@ -495,7 +514,7 @@ paths:
       operationId: "deleteCase"
       tags: ["Core"]
       summary: "Remove access to a case and queue its cleanup"
-      description: "Owned uploads used only by this case are cleaned up with it. Independently retained or shared data remains available to its owner."
+      description: "Deletion removes the case and its linked workflows. Uploads are owned independently and can be deleted from the evidence list."
       responses:
         "202":
           description: "Case is no longer accessible. Cleanup removes its links and case-scoped results."
@@ -603,6 +622,10 @@ components:
           "$ref": "./common.yaml#/components/schemas/Id"
         caseId:
           "$ref": "./common.yaml#/components/schemas/Id"
+        documentIds:
+          type: array
+          items:
+            "$ref": "./common.yaml#/components/schemas/Id"
         status:
           type: "string"
           enum: ["queued", "running", "succeeded", "partial", "failed"]
@@ -645,6 +668,12 @@ components:
               "$ref": "./common.yaml#/components/schemas/Language"
             summary:
               type: "string"
+            summaryMode:
+              type: string
+              enum: [reviewed, model, unchanged]
+            intent:
+              type: string
+              enum: [offer, refund, fraud, rent, general]
             documents:
               type: "array"
               items:

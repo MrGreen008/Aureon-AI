@@ -17,6 +17,10 @@ spring:
       max-request-size: 11MB
 
 aureon:
+  services:
+    scamshield: ${AUREON_SCAMSHIELD_URL:http://localhost:8084}
+    lifebridge: ${AUREON_LIFEBRIDGE_URL:http://localhost:8082}
+    accessai: ${AUREON_ACCESSAI_URL:http://localhost:8085}
   paperpilot:
     url: ${AUREON_PAPERPILOT_URL:http://localhost:8083}
   identity:

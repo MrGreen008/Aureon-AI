@@ -2,6 +2,7 @@ package ai.aureon.paperpilot;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Semaphore;
 import org.springframework.http.HttpStatus;
@@ -18,6 +19,22 @@ class DocumentController {
 
     DocumentController(DocumentText documents) {
         this.documents = documents;
+    }
+
+    @PostMapping(value = "/internal/v1/documents/inspect", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    Map<String, String> inspect(@RequestParam("file") MultipartFile file,
+            @RequestParam(name = "mediaType", required = false) String mediaType) throws IOException {
+        if (file.isEmpty()) {
+            throw new DocumentProblem(HttpStatus.BAD_REQUEST, "empty_file", "Choose a nonempty file.");
+        }
+        if (!slots.tryAcquire()) {
+            throw new DocumentProblem(HttpStatus.TOO_MANY_REQUESTS, "paperpilot_busy", "PaperPilot is busy. Try again shortly.");
+        }
+        try {
+            return Map.of("mediaType", documents.inspect(file.getBytes(), mediaType));
+        } finally {
+            slots.release();
+        }
     }
 
     @PostMapping(value = "/internal/v1/documents/analyze", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

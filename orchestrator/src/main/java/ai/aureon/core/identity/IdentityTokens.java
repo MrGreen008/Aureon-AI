@@ -37,6 +37,14 @@ public class IdentityTokens {
                 .claim("scope", "document:analyze").build());
     }
 
+    public String workflowToken(String audience) {
+        if (!List.of("lifebridge", "scamshield", "accessai").contains(audience)) {
+            throw new IllegalArgumentException("Unsupported workflow audience");
+        }
+        return encode(claims("aureon-core", audience, Duration.ofSeconds(60))
+                .claim("scope", audience + ":run").build());
+    }
+
     private JwtClaimsSet.Builder claims(String subject, String audience, Duration lifetime) {
         var now = Instant.now();
         return JwtClaimsSet.builder().issuer(issuer).subject(subject).audience(List.of(audience))

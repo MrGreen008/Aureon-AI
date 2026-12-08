@@ -4,6 +4,16 @@ server:
 spring:
   application:
     name: accessai
+  mvc:
+    problemdetails:
+      enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${AUREON_JWT_ISSUER:http://localhost:8081}
+          jwk-set-uri: ${AUREON_CORE_URI:http://localhost:8081}/internal/v1/identity/jwks
+          audiences: accessai
 
 management:
   endpoints:
@@ -13,3 +23,9 @@ management:
   endpoint:
     health:
       show-details: never
+
+aureon:
+  model:
+    url: ${AUREON_MODEL_URL:}
+    name: ${AUREON_MODEL_NAME:}
+    token: ${AUREON_MODEL_TOKEN:}

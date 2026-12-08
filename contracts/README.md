@@ -1,10 +1,10 @@
 # AUREON API contracts
 
-These contracts cover implemented local readiness, identity, and PaperPilot preview routes, along with drafts for the saved workflow, case, evidence, and remaining domain routes.
+These contracts cover the local workspace, including readiness, identity, document previews, saved evidence, asynchronous workflows, cases, and the four private domain services.
 
 | Audience | Contract | Scope |
 | --- | --- | --- |
-| Browser through Gateway | [Core](core-api.yaml) | Local identity and previews, plus draft workflows, evidence uploads, cases, and deletion |
+| Browser through Gateway | [Core](core-api.yaml) | Local identity, previews, workflows, evidence uploads, cases, and deletion |
 | Core workload | [PaperPilot](paperpilot-api.yaml) | Redacted document analysis with page evidence |
 | Core workload | [ScamShield](scamshield-api.yaml) | Fraud indicators, uncertainty, and verification steps |
 | Core workload | [LifeBridge](lifebridge-api.yaml) | Cited guidance, reporting pathways, and complaint drafts |

@@ -1,6 +1,6 @@
 # AUREON AI roadmap and foundation plan
 
-**Status as of 8 December 2026.** Day 1 was merged into QA. Day 2 delivered [contract drafts](contracts/README.md) and [product validation notes](docs/VALIDATION.md). Days 3 and 4 delivered database bootstrap, account APIs, and gateway authorization. Set 1 delivered the dashboard and PaperPilot previews. See the [Set 1 evidence](codex-evidence/daily-logs/2026-12-08-set-1.md), [PRD](docs/PRD.md), [architecture](docs/ARCHITECTURE.md), [development guide](docs/DEVELOPMENT.md), and [open decisions](docs/OPEN-QUESTIONS.md).
+**Status as of 9 December 2026.** Set 1 shipped the dashboard and PaperPilot previews to development. Set 2 added guided workflows, sourced guidance, localization, evidence, and saved cases. Set 3 release verification is in progress. See the [release checks](docs/RELEASE.md), [Set 2 verification](codex-evidence/daily-logs/2026-12-08-set-2.md), [PRD](docs/PRD.md), [architecture](docs/ARCHITECTURE.md), [development guide](docs/DEVELOPMENT.md), and [open decisions](docs/OPEN-QUESTIONS.md).
 
 ## Foundation implementation
 
@@ -31,6 +31,7 @@ docker compose ps
 node tests/foundation-smoke.mjs
 node tests/identity-smoke.mjs
 node tests/paperpilot-smoke.mjs
+node tests/workspace-smoke.mjs
 docker compose down
 ```
 

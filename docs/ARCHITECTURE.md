@@ -21,14 +21,14 @@ In production, expose the frontend and gateway through HTTPS and keep domain ser
 
 ## Data ownership and workflow
 
-- Core owns identity, cases, workflow history, and references to supporting evidence. It enforces ownership on public operations. The proposed design gives Core control of the upload lifecycle and supplies PaperPilot only the authorized file or a scoped reference for processing. Storage backend, retention, deletion, and backup behavior need decisions.
+- Core owns identity, cases, workflow history, and supporting evidence. It enforces ownership on public operations and supplies PaperPilot with the authorized file. The [workspace design](decisions/0005-workspace-integration.md) defines private storage, quotas, deletion, and the decisions still needed for public deployment.
 - LifeBridge owns the official source registry and any persistent retrieval data it needs. Treat PaperPilot, ScamShield, and AccessAI as stateless initially where their contracts permit it. Each persistent service runs Flyway against its own database. Services exchange results through contracts and access their own data through service-owned credentials.
 - Core classifies intent and validates proposed steps against an approved capability set. It calls services in dependency order and runs independent steps concurrently where useful. For the Marathi job-offer flow it detects language, extracts offer fields, evaluates fraud indicators, gets official guidance, and emits a simplified Marathi result with the relevant evidence and limitations.
 - The draft uses asynchronous workflows. Core persists request status and results, and the client polls the status endpoint. The [workflow and ownership decision](decisions/0002-api-boundaries.md) covers idempotency, restart recovery, and partial results. AccessAI preserves facts, amounts, risk levels, and source references when localizing output.
 
 ## Draft API surface
 
-The [OpenAPI contracts](../contracts/README.md) cover implemented local identity, readiness, and document previews, alongside draft saved workflows, evidence, and cases. The [PaperPilot preview decision](decisions/0004-paperpilot-preview.md) explains the first private workload credential and the transient file boundary. See the [identity and database decision](decisions/0003-core-identity-and-database.md) for local access-token and persistence behavior.
+The [OpenAPI contracts](../contracts/README.md) cover identity, readiness, transient document previews, guided workflows, evidence, and cases. The [workspace decision](decisions/0005-workspace-integration.md) explains service credentials and result persistence. See the [identity and database decision](decisions/0003-core-identity-and-database.md) for local access-token behavior.
 
 ## Technology baseline
 

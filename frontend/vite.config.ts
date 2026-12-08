@@ -11,6 +11,9 @@ export default defineConfig({
       '/api/v1/health': 'http://127.0.0.1:8080',
       '/api/v1/auth/': 'http://127.0.0.1:8080',
       '/api/v1/document-previews': 'http://127.0.0.1:8080',
+      '/api/v1/documents': 'http://127.0.0.1:8080',
+      '/api/v1/requests': 'http://127.0.0.1:8080',
+      '/api/v1/cases': 'http://127.0.0.1:8080',
     },
   },
 });

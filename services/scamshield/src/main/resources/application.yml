@@ -4,6 +4,16 @@ server:
 spring:
   application:
     name: scamshield
+  mvc:
+    problemdetails:
+      enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${AUREON_JWT_ISSUER:http://localhost:8081}
+          jwk-set-uri: ${AUREON_CORE_URI:http://localhost:8081}/internal/v1/identity/jwks
+          audiences: scamshield
 
 management:
   endpoints:

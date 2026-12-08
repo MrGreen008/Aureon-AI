@@ -50,6 +50,9 @@ services:
       AUREON_CORE_DB_URL: jdbc:postgresql://postgres:5432/aureon_core
       AUREON_CORE_DB_PASSWORD: ${AUREON_CORE_DB_PASSWORD:-aureon-core-local-only}
       AUREON_PAPERPILOT_URL: http://paperpilot:8083
+      AUREON_SCAMSHIELD_URL: http://scamshield:8084
+      AUREON_LIFEBRIDGE_URL: http://lifebridge:8082
+      AUREON_ACCESSAI_URL: http://accessai:8085
       AUREON_JWT_ISSUER: ${AUREON_JWT_ISSUER:-http://localhost:8081}
     depends_on:
       postgres-init:
@@ -63,6 +66,10 @@ services:
     build:
       context: .
       dockerfile: services/lifebridge/Dockerfile
+    environment:
+      <<: *java-environment
+      AUREON_CORE_URI: http://orchestrator:8081
+      AUREON_JWT_ISSUER: ${AUREON_JWT_ISSUER:-http://localhost:8081}
     healthcheck:
       <<: *http-healthcheck
       test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8082/actuator/health']
@@ -86,6 +93,10 @@ services:
     build:
       context: .
       dockerfile: services/scamshield/Dockerfile
+    environment:
+      <<: *java-environment
+      AUREON_CORE_URI: http://orchestrator:8081
+      AUREON_JWT_ISSUER: ${AUREON_JWT_ISSUER:-http://localhost:8081}
     healthcheck:
       <<: *http-healthcheck
       test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8084/actuator/health']
@@ -95,6 +106,13 @@ services:
     build:
       context: .
       dockerfile: services/accessai/Dockerfile
+    environment:
+      <<: *java-environment
+      AUREON_CORE_URI: http://orchestrator:8081
+      AUREON_JWT_ISSUER: ${AUREON_JWT_ISSUER:-http://localhost:8081}
+      AUREON_MODEL_URL: ${AUREON_MODEL_URL:-}
+      AUREON_MODEL_NAME: ${AUREON_MODEL_NAME:-}
+      AUREON_MODEL_TOKEN: ${AUREON_MODEL_TOKEN:-}
     healthcheck:
       <<: *http-healthcheck
       test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8085/actuator/health']
