@@ -7,21 +7,13 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.time.Duration;
-import java.time.Instant;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
-import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtClaimsSet;
-import org.springframework.security.oauth2.jwt.JwtEncoder;
-import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,19 +27,13 @@ class IdentityController {
     private static final Duration TOKEN_LIFETIME = Duration.ofMinutes(15);
 
     private final Accounts accounts;
-    private final JwtEncoder encoder;
+    private final IdentityTokens tokens;
     private final RSAKey identityKey;
-    private final String issuer;
-    private final String audience;
 
-    IdentityController(Accounts accounts, JwtEncoder encoder, RSAKey identityKey,
-            @Value("${aureon.identity.issuer}") String issuer,
-            @Value("${aureon.identity.audience}") String audience) {
+    IdentityController(Accounts accounts, IdentityTokens tokens, RSAKey identityKey) {
         this.accounts = accounts;
-        this.encoder = encoder;
+        this.tokens = tokens;
         this.identityKey = identityKey;
-        this.issuer = issuer;
-        this.audience = audience;
     }
 
     @PostMapping(value = "/api/v1/auth/signup", consumes = "application/json")
@@ -59,17 +45,7 @@ class IdentityController {
     @PostMapping(value = "/api/v1/auth/login", consumes = "application/json")
     AccessToken login(@Valid @RequestBody Credentials credentials) {
         var accountId = accounts.authenticate(credentials.email(), credentials.password());
-        var now = Instant.now();
-        var claims = JwtClaimsSet.builder()
-                .issuer(issuer)
-                .audience(List.of(audience))
-                .subject(accountId.toString())
-                .issuedAt(now)
-                .expiresAt(now.plus(TOKEN_LIFETIME))
-                .build();
-        var header = JwsHeader.with(SignatureAlgorithm.RS256).keyId(identityKey.getKeyID()).build();
-        var token = encoder.encode(JwtEncoderParameters.from(header, claims));
-        return new AccessToken(token.getTokenValue(), "Bearer", TOKEN_LIFETIME.toSeconds());
+        return new AccessToken(tokens.userToken(accountId, TOKEN_LIFETIME), "Bearer", TOKEN_LIFETIME.toSeconds());
     }
 
     @GetMapping("/api/v1/auth/me")

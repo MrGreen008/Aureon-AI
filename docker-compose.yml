@@ -49,6 +49,7 @@ services:
       <<: *java-environment
       AUREON_CORE_DB_URL: jdbc:postgresql://postgres:5432/aureon_core
       AUREON_CORE_DB_PASSWORD: ${AUREON_CORE_DB_PASSWORD:-aureon-core-local-only}
+      AUREON_PAPERPILOT_URL: http://paperpilot:8083
       AUREON_JWT_ISSUER: ${AUREON_JWT_ISSUER:-http://localhost:8081}
     depends_on:
       postgres-init:
@@ -71,6 +72,11 @@ services:
     build:
       context: .
       dockerfile: services/paperpilot/Dockerfile
+    environment:
+      <<: *java-environment
+      AUREON_CORE_URI: http://orchestrator:8081
+      AUREON_JWT_ISSUER: ${AUREON_JWT_ISSUER:-http://localhost:8081}
+      OMP_THREAD_LIMIT: 1
     healthcheck:
       <<: *http-healthcheck
       test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8083/actuator/health']

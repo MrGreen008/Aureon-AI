@@ -11,8 +11,14 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
 
 aureon:
+  paperpilot:
+    url: ${AUREON_PAPERPILOT_URL:http://localhost:8083}
   identity:
     issuer: ${AUREON_JWT_ISSUER:http://localhost:8081}
     audience: aureon-api

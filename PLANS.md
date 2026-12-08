@@ -1,6 +1,6 @@
 # AUREON AI roadmap and foundation plan
 
-**Status as of 8 December 2026.** Day 1 was merged into QA. Day 2 delivered [contract drafts](contracts/README.md) and [product validation notes](docs/VALIDATION.md). Days 3 and 4 passed local checks for database bootstrap, account APIs, and gateway authorization. The next milestone is the unified frontend shell. See the [identity evidence](codex-evidence/daily-logs/2026-12-08-days-3-and-4.md), [PRD](docs/PRD.md), [architecture](docs/ARCHITECTURE.md), [development guide](docs/DEVELOPMENT.md), and [open decisions](docs/OPEN-QUESTIONS.md).
+**Status as of 8 December 2026.** Day 1 was merged into QA. Day 2 delivered [contract drafts](contracts/README.md) and [product validation notes](docs/VALIDATION.md). Days 3 and 4 delivered database bootstrap, account APIs, and gateway authorization. Set 1 delivered the dashboard and PaperPilot previews. See the [Set 1 evidence](codex-evidence/daily-logs/2026-12-08-set-1.md), [PRD](docs/PRD.md), [architecture](docs/ARCHITECTURE.md), [development guide](docs/DEVELOPMENT.md), and [open decisions](docs/OPEN-QUESTIONS.md).
 
 ## Foundation implementation
 
@@ -30,6 +30,7 @@ docker compose up --build --wait
 docker compose ps
 node tests/foundation-smoke.mjs
 node tests/identity-smoke.mjs
+node tests/paperpilot-smoke.mjs
 docker compose down
 ```
 
@@ -54,6 +55,14 @@ All dates are December 2026 planning targets. The internal feature freeze is Dec
 | 23–24 Dec | Prepare demo video, README and sanitized Codex evidence pack, verify and submit. | Submission materials checked against the rules and the entrant's confirmed cutoff. |
 
 Defer P1 and P2 work if integration slips. Reassess the date and scope with the project owner if P0 or release verification is at risk. After the tournament, evaluate standalone versions of LifeBridge, PaperPilot, ScamShield, and AccessAI. LearnVerse and LifeSimulator are separate future projects.
+
+### Remaining work in three sets
+
+| Set | Plan dates | Deliverables | Exit criteria |
+| --- | --- | --- | --- |
+| 1 | 11–13 Dec | Unified dashboard with signup and login, plus PaperPilot PDF text extraction, image and scanned-PDF OCR, redacted findings, page evidence, and checklists. | Browser and API tests cover the three sample document types, credential boundaries, input limits, and parser failures. |
+| 2 | 14–19 Dec | ScamShield fraud assessment, LifeBridge verified guidance and complaint drafts, AccessAI localization, and Core workflow routing, saved cases, and integration. | The Marathi job-offer workflow runs across all four domain services. The refund and rental workflows run end to end with the relevant services. |
+| 3 | 20–24 Dec | Cross-service and security testing, AI evaluation, volunteer testing, fixes, release candidate, deployment, demo, and evidence pack. | Verify the release metrics and startup, freeze on December 22, and submit by the confirmed cutoff. |
 
 ## Lifecycle and evidence
 

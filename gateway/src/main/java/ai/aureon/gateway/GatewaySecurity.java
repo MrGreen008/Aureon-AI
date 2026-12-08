@@ -18,6 +18,7 @@ class GatewaySecurity {
                 .requestCache(cache -> cache.requestCache(NoOpServerRequestCache.getInstance()))
                 .authorizeExchange(auth -> auth
                         .pathMatchers(HttpMethod.GET, "/api/v1/auth/me").authenticated()
+                        .pathMatchers(HttpMethod.POST, "/api/v1/document-previews").authenticated()
                         .anyExchange().permitAll())
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
                 .build();

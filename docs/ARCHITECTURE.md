@@ -28,7 +28,7 @@ In production, expose the frontend and gateway through HTTPS and keep domain ser
 
 ## Draft API surface
 
-The [OpenAPI contracts](../contracts/README.md) cover implemented local identity and readiness routes and draft public workflows, evidence, and cases. They also define private interfaces for PaperPilot, ScamShield, LifeBridge, and AccessAI. See the [identity and database decision](decisions/0003-core-identity-and-database.md) for local access-token and persistence behavior.
+The [OpenAPI contracts](../contracts/README.md) cover implemented local identity, readiness, and document previews, alongside draft saved workflows, evidence, and cases. The [PaperPilot preview decision](decisions/0004-paperpilot-preview.md) explains the first private workload credential and the transient file boundary. See the [identity and database decision](decisions/0003-core-identity-and-database.md) for local access-token and persistence behavior.
 
 ## Technology baseline
 

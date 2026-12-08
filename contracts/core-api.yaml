@@ -97,6 +97,49 @@ paths:
                 "$ref": "#/components/schemas/Account"
         "401":
           description: A valid bearer token and an available account are required.
+  /api/v1/document-previews:
+    post:
+      operationId: previewDocument
+      tags: [Core]
+      summary: Analyze a document without saving a case
+      description: Process one upload or pasted text during the request. The returned identifier groups evidence references within the response.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  format: binary
+                  description: PDF, PNG, or JPEG up to 10 MiB. PDFs must have at most 20 pages.
+                text:
+                  type: string
+                  maxLength: 20000
+              oneOf:
+                - required: [file]
+                - required: [text]
+      responses:
+        "200":
+          description: Transient analysis with redacted findings, evidence, and limitations.
+          content:
+            application/json:
+              schema:
+                "$ref": "./paperpilot-api.yaml#/components/schemas/DocumentAnalysis"
+        "400":
+          "$ref": "./common.yaml#/components/responses/BadRequest"
+        "401":
+          description: A valid user bearer token is required.
+        "413":
+          description: The file or multipart request exceeds the upload limits.
+        "415":
+          "$ref": "./common.yaml#/components/responses/UnsupportedMedia"
+        "422":
+          "$ref": "./common.yaml#/components/responses/Unprocessable"
+        "429":
+          "$ref": "./common.yaml#/components/responses/RateLimited"
+        "503":
+          "$ref": "./common.yaml#/components/responses/Unavailable"
   "/api/v1/requests":
     post:
       operationId: "submitWorkflow"

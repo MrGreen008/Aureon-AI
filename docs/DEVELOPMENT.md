@@ -6,7 +6,9 @@ Start the repository with `docker compose up --build --wait`. Docker publishes o
 
 For host builds, use Java 17 and the Maven Wrapper (`.\mvnw.cmd verify` on Windows or `sh ./mvnw verify` on Linux). If using the audited JDK 21, set `JAVA_HOME` to its install directory for the shell and let Maven target Java 17. Use the Node version in `.nvmrc` and run `npm ci`, `npm run lint`, and `npm run build` from `frontend/`. On Windows, `npm.cmd` works when the PowerShell script execution policy blocks `npm.ps1`.
 
-To work on the UI while the Compose gateway is running, stop the Compose frontend with `docker compose stop frontend`, then run `npm run dev` in `frontend/`. Vite serves the UI on port 3000 and forwards the health and identity routes to port 8080. Run `node tests/identity-smoke.mjs` with the stack up to exercise local signup and login against PostgreSQL. The test creates a synthetic account. The [identity decision](decisions/0003-core-identity-and-database.md) describes access-token expiry and the effect of a Core restart.
+To work on the UI while the Compose gateway is running, stop the Compose frontend with `docker compose stop frontend`, then run `npm run dev` in `frontend/`. Vite serves the UI on port 3000 and forwards health, identity, and document previews to port 8080. The identity and PaperPilot smoke tests create synthetic accounts. [Identity configuration](decisions/0003-core-identity-and-database.md) · [Preview limits](decisions/0004-paperpilot-preview.md)
+
+With the stack running, execute `node tests/paperpilot-smoke.mjs` from the root. From `frontend/`, install Chromium with `npx playwright install chromium` and run `npx playwright test` for dashboard and OCR browser checks. The browser creates its own synthetic images.
 
 ## Day 1 baseline audit
 

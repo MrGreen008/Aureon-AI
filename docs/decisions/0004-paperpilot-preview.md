@@ -1,0 +1,9 @@
+# 0004. PaperPilot preview and document limits
+
+**Date** 8 December 2026
+
+The frontend calls an authenticated Core preview endpoint. Core creates a transient document identifier and sends the payload to PaperPilot with a short-lived token scoped to `document:analyze` and the `paperpilot` audience. The gateway authenticates the browser and only exposes the public preview route. PaperPilot verifies the workload token and stays on the private Compose network. The preview uses temporary multipart and OCR files and leaves account data, cases, and document history out of the operation. [Public Core contract](../../contracts/core-api.yaml) · [PaperPilot contract](../../contracts/paperpilot-api.yaml)
+
+PaperPilot uses PDFBox for native PDF text and Tesseract for scans and images. Docker installs English, Hindi, and Marathi OCR data. The Marathi data is pinned by SHA-256. The preview accepts one PDF, PNG, JPEG, or pasted text input. Limits are 10 MiB per file, 20 PDF pages, 20,000 pasted characters, 8 megapixels per image, and four OCR pages per PDF. One analysis runs at a time per PaperPilot instance. Overflow can return `429`, and the scan budget can yield a partial preview. [Apache PDFBox](https://pdfbox.apache.org/3.0/getting-started.html) · [Tesseract language packs](https://tesseract-ocr.github.io/tessdoc/Data-Files-in-different-versions.html)
+
+Findings and checklists use deterministic rules for the three planned scenarios. Sensitive text patterns are masked before creating the summary, findings, or evidence excerpts. Masking covers common email, phone, payment, and identifier formats. Original files are unmodified. OCR and masking can miss characters or formats, so review output before sharing. Saved evidence, case workflows, and provider-backed synthesis belong to the integration set.

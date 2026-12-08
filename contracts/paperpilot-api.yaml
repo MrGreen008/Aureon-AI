@@ -2,7 +2,7 @@ openapi: "3.1.2"
 info:
   title: "PaperPilot API"
   version: "0.1.0"
-  description: "Draft private API for document analysis and evidence extraction."
+  description: "Private API for document analysis and evidence extraction."
 servers:
   - url: "http://paperpilot:8083"
 security:
@@ -16,22 +16,29 @@ paths:
       operationId: "analyzeDocument"
       tags: ["PaperPilot"]
       summary: "Extract redacted document findings"
-      description: "Process one PDF or image, including OCR where applicable. Return redacted fields and evidence. Reject encrypted PDFs, documents over 20 pages, and files that cannot be safely parsed."
+      description: "Process one PDF, image, or pasted text input. Return redacted fields and evidence. Reject encrypted PDFs, documents over 20 pages, and files that cannot be safely parsed."
       requestBody:
         required: true
         content:
           "multipart/form-data":
             schema:
               type: "object"
-              required: ["documentId", "file", "mediaType"]
+              required: ["documentId"]
+              oneOf:
+                - required: [file]
+                - required: [text]
               properties:
                 documentId:
                   "$ref": "./common.yaml#/components/schemas/Id"
                 file:
                   format: "binary"
-                  description: "Bytes streamed by Core after ownership and type checks. Maximum 10 MiB."
+                  description: "File bytes supplied by Core. Maximum 10 MiB. PaperPilot checks the signature and claimed type."
                 mediaType:
-                  "$ref": "./common.yaml#/components/schemas/InputMediaType"
+                  type: string
+                  description: Claimed type. An absent or generic type is resolved from the file signature.
+                text:
+                  type: string
+                  maxLength: 20000
             encoding:
               file:
                 contentType: "application/pdf, image/png, image/jpeg"
@@ -45,7 +52,9 @@ paths:
         "400":
           "$ref": "./common.yaml#/components/responses/BadRequest"
         "401":
-          "$ref": "./common.yaml#/components/responses/Unauthorized"
+          description: A valid PaperPilot workload token is required.
+        "403":
+          description: The workload token lacks document analysis permission.
         "413":
           "$ref": "./common.yaml#/components/responses/TooLarge"
         "415":
@@ -62,7 +71,7 @@ components:
       type: "http"
       scheme: "bearer"
       bearerFormat: "JWT"
-      description: "Core workload credential with this service as its audience. Validated by the recipient."
+      description: "Core workload token with the paperpilot audience and document:analyze scope."
   schemas:
     Finding:
       type: "object"
